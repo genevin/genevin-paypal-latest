@@ -1,0 +1,48 @@
+node_modules
+.DS_Store
+dist
+dist-ssr
+*.local
+.env
+.nitro
+.tanstack
+.wrangler
+.output
+.vinxi
+__unconfig*
+todos.json
+
+# GeneVin Dodo Payment - secrets
+.env*
+!.env.example
+.dev.vars*
+*.pem
+*service-account*.json
+*firebase-admin*.json
+
+# Local archives and backups
+tsr.config (2).zip
+*.bak-*
+
+# GeneVin local backups and test artifacts
+*.bak
+*.bak-*
+*.zip
+backup-before-paypal-cleanup/
+test-pdf/
+
+# Local secrets and environment files
+.env*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# Local project metadata
+.cta.json
+whop.app.json
+
+# Local backup and audit files
+*.backup-*
+*.before-*
+env-reference-audit.txt
+.vscode/

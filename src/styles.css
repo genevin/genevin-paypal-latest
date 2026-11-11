@@ -1,0 +1,5060 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #0b1f3a;
+  --body: #44546a;
+  --muted: #64748b;
+  --navy: #073f86;
+  --navy-deep: #062b63;
+  --navy-dark: #052f66;
+  --accent: #0a7cff;
+  --tint: #eef4fc;
+  --tint-2: #e6f1ff;
+  --line: #d5d5d5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  font-family: 'Open Sans', ui-sans-serif, system-ui, sans-serif;
+  color: var(--body);
+  background: #fff;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: 'Roboto', ui-sans-serif, system-ui, sans-serif;
+    color: var(--ink);
+    margin: 0;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+@layer components {
+.container-x {
+  max-width: 1168px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.page-hero {
+  background: var(--tint);
+  text-align: center;
+  padding: 40px 24px 56px;
+}
+
+.page-hero h1 {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.page-hero p {
+  margin: 14px 0 0;
+  font-size: 18px;
+  color: var(--body);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 12px 24px;
+  border: 0;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background: #0069e0;
+}
+
+.input {
+  width: 100%;
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 16px;
+  font: inherit;
+  background: #fff;
+  color: var(--ink);
+}
+
+.input:focus,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e3e8f0;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(11, 31, 58, 0.12);
+}
+
+
+}
+
+@media (max-width: 640px) {
+  .page-hero h1 {
+    font-size: 32px;
+  }
+}
+
+/* GeneVin homepage hero layout */
+.home-hero {
+  min-height: 600px;
+  overflow: hidden;
+  background-color: #f7faff;
+  background-image: url('/optimized/hero-panorama.webp');
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: cover;
+}
+
+.home-hero__content {
+  position: relative;
+  z-index: 1;
+}
+
+.home-hero__form form > div {
+  width: 100%;
+  max-width: none;
+}
+
+.home-hero__form input.input {
+  text-align: center;
+}
+
+.home-hero__form form > label {
+  justify-content: center;
+  text-align: center;
+}
+
+.home-hero__recaptcha {
+  overflow-wrap: anywhere;
+}
+
+.home-hero__trust > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.home-hero__trust > div > span {
+  width: 100%;
+  min-width: 0;
+  justify-content: center;
+  padding: 12px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+@media (min-width: 641px) and (max-width: 1199px) {
+  .home-hero {
+    background-size: cover;
+  }
+
+  .home-hero__content {
+    max-width: min(520px, 52vw);
+  }
+}
+
+@media (max-width: 767px) {
+  .home-hero {
+    min-height: 0;
+    background-position: center bottom;
+    background-size: 100% auto;
+  }
+
+  .home-hero__container {
+    min-height: 0;
+  }
+
+  .home-hero__content {
+    max-width: 100%;
+  }
+
+  .home-hero__form form > div {
+    align-items: stretch;
+  }
+
+  .home-hero__form form > div button {
+    width: 100%;
+  }
+
+  .home-hero__trust > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+/* GeneVin homepage feature photo cards */
+
+.home-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.home-feature-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e2eaf4;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 3px 12px rgba(7, 63, 134, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.home-feature-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(7, 63, 134, 0.13);
+}
+
+.home-feature-card__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  background: #eef4fc;
+}
+
+.home-feature-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 16px 18px;
+  text-align: center;
+}
+
+.home-feature-card__title {
+  margin: 0;
+  color: #073f86;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.home-feature-card__description {
+  margin: 6px 0 0;
+  color: #64748b;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+@media (max-width: 1024px) {
+  .home-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .home-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .home-feature-card__body {
+    padding: 12px 10px 14px;
+  }
+
+  .home-feature-card__title {
+    font-size: 16px;
+  }
+
+  .home-feature-card__description {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 380px) {
+  .home-feature-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* GeneVin vehicle coverage redesign */
+
+.vehicle-coverage-section {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 76px 0 150px;
+  background-color: #E7F2FF;
+  background-image:
+    url('/vehicle-coverage/world-map-dots.svg'),
+    linear-gradient(135deg, #EAF4FF 0%, #DDEEFF 100%);
+  background-position: center 35px, center;
+  background-repeat: no-repeat;
+  background-size: 100% auto, cover;
+}
+
+.vehicle-coverage-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.vehicle-coverage-heading {
+  max-width: 1050px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.vehicle-coverage-eyebrow {
+  margin: 0 auto 16px;
+  text-align: center;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.vehicle-coverage-title {
+  margin: 0;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+}
+
+.vehicle-coverage-description {
+  max-width: 920px;
+  margin: 14px auto 0;
+  color: #073F86;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.65;
+  text-align: center;
+}
+
+.vehicle-coverage-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 38px;
+}
+
+.vehicle-coverage-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 17px;
+  background: rgba(255, 255, 255, 0.91);
+  box-shadow: 0 5px 18px rgba(31, 86, 145, 0.07);
+  backdrop-filter: blur(5px);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.vehicle-coverage-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 25px rgba(31, 86, 145, 0.13);
+}
+
+.vehicle-coverage-card__media {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #DCEBFA;
+  aspect-ratio: 2.05 / 1;
+}
+
+.vehicle-coverage-card__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.vehicle-coverage-card__details {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 15px;
+  padding: 14px 7px 9px;
+}
+
+.vehicle-coverage-card__icon {
+  display: flex;
+  flex: 0 0 62px;
+  width: 62px;
+  height: 62px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #E5F1FF;
+  color: #0756B9;
+}
+
+.vehicle-coverage-card__copy {
+  min-width: 0;
+}
+
+.vehicle-coverage-card__copy h3 {
+  margin: 0 0 4px;
+  color: #092E62;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.vehicle-coverage-card__copy p {
+  margin: 0;
+  color: #647C9A;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.vehicle-coverage-section::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 94px;
+  background-image: url('/vehicle-coverage/bottom-wave.svg');
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  pointer-events: none;
+}
+
+@media (max-width: 1100px) {
+  .vehicle-coverage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .vehicle-coverage-section {
+    padding: 52px 0 118px;
+    background-size: 180% auto, cover;
+  }
+
+  .vehicle-coverage-title {
+    font-size: 13px;
+  }
+
+  .vehicle-coverage-description {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .vehicle-coverage-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+    margin-top: 28px;
+  }
+
+  .vehicle-coverage-card__media {
+    aspect-ratio: 2.1 / 1;
+  }
+
+  .vehicle-coverage-card__details {
+    gap: 14px;
+    padding: 13px 7px 8px;
+  }
+
+  .vehicle-coverage-section::after {
+    height: 65px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vehicle-coverage-card {
+    transition: none;
+  }
+
+  .vehicle-coverage-card:hover {
+    transform: none;
+  }
+}
+
+
+/* Homepage feature section layout correction */
+.home-feature-section {
+  position: relative;
+  padding: 76px 0 88px;
+  background: #ffffff;
+}
+
+.home-feature-heading {
+  max-width: 1050px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.home-feature-eyebrow {
+  margin: 0 auto 18px;
+  text-align: center;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.home-feature-title {
+  margin: 0 auto;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+}
+
+.home-feature-description {
+  max-width: 960px;
+  margin: 14px auto 0;
+  color: #073F86;
+  font-size: 17px;
+  line-height: 1.65;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .home-feature-section {
+    padding: 52px 0 64px;
+  }
+
+  .home-feature-title {
+    font-size: 13px;
+  }
+
+  .home-feature-description {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+}
+
+
+/* Homepage partner logos and first-screen hero spacing */
+.home-partner-logos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 0;
+  background: #ffffff;
+  border-bottom: 1px solid #edf2f7;
+}
+
+.home-partner-logos__image {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+  height: auto;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+@media (max-width: 767px) {
+  .home-partner-logos {
+    padding: 18px 0;
+  }
+
+  .home-partner-logos__image {
+    max-width: 100%;
+  }
+}
+
+
+
+
+/* GeneVin light blue partner section background */
+.home-partner-logos {
+  background: #EAF6FF;
+  border-top: 1px solid #DCEEFF;
+  border-bottom: 1px solid #DCEEFF;
+}
+
+.home-partner-logos__image {
+  filter: none;
+  mix-blend-mode: normal;
+  opacity: 1;
+}
+
+
+/* Remove curved navy transition below vehicle coverage */
+.vehicle-coverage-section::after {
+  display: none;
+}
+
+/* GeneVin formal asymmetrical bento card layout */
+
+.home-feature-section {
+  padding: 72px 0 84px;
+  background: linear-gradient(180deg, #F5FAFF 0%, #EAF4FF 100%);
+}
+
+.home-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(5, 148px);
+  gap: 18px;
+  margin-top: 36px;
+}
+
+.home-feature-card {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #DCE8F5;
+  border-radius: 18px;
+  background: #FFFFFF;
+  box-shadow: 0 5px 18px rgba(7, 63, 134, 0.09);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.home-feature-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 25px rgba(7, 63, 134, 0.14);
+}
+
+.home-feature-card__image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+  object-position: center;
+}
+
+.home-feature-card__body {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  min-height: 88px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 13px 18px;
+  border-top: 1px solid #E8EFF7;
+  background: rgba(255, 255, 255, 0.97);
+  text-align: left;
+  backdrop-filter: blur(8px);
+}
+
+.home-feature-card__title {
+  margin: 0;
+  color: #073F86;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.home-feature-card__description {
+  margin: 5px 0 0;
+  color: #607895;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Desktop asymmetric card positions */
+.home-feature-grid > .home-feature-card:nth-child(1) {
+  grid-area: 1 / 1 / 3 / 2;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(2) {
+  grid-area: 1 / 2 / 3 / 4;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(3) {
+  grid-area: 1 / 4 / 2 / 5;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(4) {
+  grid-area: 2 / 4 / 3 / 5;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(5) {
+  grid-area: 3 / 1 / 4 / 2;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(6) {
+  grid-area: 3 / 2 / 4 / 4;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(7) {
+  grid-area: 3 / 4 / 4 / 5;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(8) {
+  grid-area: 4 / 1 / 5 / 3;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(9) {
+  grid-area: 4 / 3 / 5 / 4;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(10) {
+  grid-area: 4 / 4 / 5 / 5;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(11) {
+  grid-area: 5 / 1 / 6 / 3;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(12) {
+  grid-area: 5 / 3 / 6 / 5;
+}
+
+/* Wide horizontal information cards */
+.home-feature-grid > .home-feature-card:nth-child(3),
+.home-feature-grid > .home-feature-card:nth-child(4),
+.home-feature-grid > .home-feature-card:nth-child(8),
+.home-feature-grid > .home-feature-card:nth-child(11),
+.home-feature-grid > .home-feature-card:nth-child(12) {
+  display: grid;
+  grid-template-columns: 48% 52%;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(3) .home-feature-card__image,
+.home-feature-grid > .home-feature-card:nth-child(4) .home-feature-card__image,
+.home-feature-grid > .home-feature-card:nth-child(8) .home-feature-card__image,
+.home-feature-grid > .home-feature-card:nth-child(11) .home-feature-card__image,
+.home-feature-grid > .home-feature-card:nth-child(12) .home-feature-card__image {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(3) .home-feature-card__body,
+.home-feature-grid > .home-feature-card:nth-child(4) .home-feature-card__body,
+.home-feature-grid > .home-feature-card:nth-child(8) .home-feature-card__body,
+.home-feature-grid > .home-feature-card:nth-child(11) .home-feature-card__body,
+.home-feature-grid > .home-feature-card:nth-child(12) .home-feature-card__body {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  border-top: 0;
+  border-left: 1px solid #E8EFF7;
+  padding: 12px 14px;
+}
+
+/* Tablet layout */
+@media (max-width: 1100px) {
+  .home-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: minmax(210px, auto);
+    gap: 16px;
+  }
+
+  .home-feature-grid > .home-feature-card {
+    grid-area: auto !important;
+  }
+
+  .home-feature-grid > .home-feature-card:nth-child(2),
+  .home-feature-grid > .home-feature-card:nth-child(6),
+  .home-feature-grid > .home-feature-card:nth-child(8),
+  .home-feature-grid > .home-feature-card:nth-child(11),
+  .home-feature-grid > .home-feature-card:nth-child(12) {
+    grid-column: span 2;
+  }
+}
+
+/* Mobile layout */
+@media (max-width: 640px) {
+  .home-feature-section {
+    padding: 48px 0 60px;
+  }
+
+  .home-feature-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: 250px;
+    gap: 15px;
+    margin-top: 28px;
+  }
+
+  .home-feature-grid > .home-feature-card {
+    grid-area: auto !important;
+    grid-column: 1 / -1 !important;
+    display: block !important;
+    min-height: 250px;
+  }
+
+  .home-feature-grid > .home-feature-card .home-feature-card__image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .home-feature-grid > .home-feature-card .home-feature-card__body {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    height: auto;
+    min-height: 88px;
+    border-top: 1px solid #E8EFF7;
+    border-left: 0;
+    padding: 13px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-feature-card {
+    transition: none;
+  }
+
+  .home-feature-card:hover {
+    transform: none;
+  }
+}
+
+
+/* GeneVin dark navy vehicle coverage bento layout */
+.vehicle-coverage-section {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 82px 0 92px;
+  background: #031F48;
+  background-image:
+    radial-gradient(circle at 12% 15%, rgba(57, 169, 232, 0.13), transparent 30%),
+    radial-gradient(circle at 88% 85%, rgba(57, 169, 232, 0.10), transparent 28%);
+}
+
+.vehicle-coverage-section::before,
+.vehicle-coverage-section::after {
+  display: none !important;
+}
+
+.vehicle-coverage-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.vehicle-coverage-heading {
+  max-width: 1050px;
+  margin: 0 auto 42px;
+  text-align: center;
+}
+
+.vehicle-coverage-eyebrow {
+  margin: 0 auto 14px;
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.vehicle-coverage-eyebrow span:first-child {
+  color: #39A9E8;
+}
+
+.vehicle-coverage-eyebrow span:nth-child(2) {
+  color: #FFFFFF;
+}
+
+.vehicle-coverage-eyebrow span:last-child {
+  color: #F4C542;
+}
+
+.vehicle-coverage-title {
+  margin: 0 auto;
+  color: #39A9E8;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.vehicle-coverage-description {
+  margin: 12px auto 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.vehicle-coverage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, 190px);
+  gap: 16px;
+}
+
+.vehicle-coverage-card {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 15px;
+  background: #0B315E;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.vehicle-coverage-card:nth-child(2) {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.vehicle-coverage-card:nth-child(1) {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.vehicle-coverage-card:nth-child(3) {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.vehicle-coverage-card:nth-child(4) {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.vehicle-coverage-card:nth-child(5) {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.vehicle-coverage-card:nth-child(6) {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+.vehicle-coverage-card:nth-child(7) {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.vehicle-coverage-card:nth-child(8) {
+  grid-column: 3;
+  grid-row: 3;
+}
+
+.vehicle-coverage-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.28);
+}
+
+.vehicle-coverage-card__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.35s ease;
+}
+
+.vehicle-coverage-card:hover .vehicle-coverage-card__image {
+  transform: scale(1.035);
+}
+
+.vehicle-coverage-card__overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(2, 18, 42, 0.38) 0%,
+    rgba(2, 18, 42, 0.04) 42%,
+    rgba(2, 18, 42, 0.20) 100%
+  );
+}
+
+.vehicle-coverage-card__label {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  left: 16px;
+  margin: 0;
+  color: #FFFFFF;
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: right;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+@media (max-width: 900px) {
+  .vehicle-coverage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: 190px;
+  }
+
+  .vehicle-coverage-card:nth-child(n) {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .vehicle-coverage-card:nth-child(2) {
+    grid-row: span 2;
+  }
+}
+
+@media (max-width: 600px) {
+  .vehicle-coverage-section {
+    padding: 58px 0 64px;
+  }
+
+  .vehicle-coverage-heading {
+    margin-bottom: 28px;
+  }
+
+  .vehicle-coverage-eyebrow {
+    font-size: 32px;
+    line-height: 1.15;
+  }
+
+  .vehicle-coverage-title {
+    font-size: 17px;
+  }
+
+  .vehicle-coverage-description {
+    font-size: 14px;
+  }
+
+  .vehicle-coverage-grid {
+    grid-template-columns: 1fr;
+    grid-auto-rows: 190px;
+    gap: 13px;
+  }
+
+  .vehicle-coverage-card:nth-child(n) {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .vehicle-coverage-card__label {
+    top: 15px;
+    right: 16px;
+    font-size: 23px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vehicle-coverage-card,
+  .vehicle-coverage-card__image {
+    transition: none;
+  }
+
+  .vehicle-coverage-card:hover,
+  .vehicle-coverage-card:hover .vehicle-coverage-card__image {
+    transform: none;
+  }
+}
+
+/* Vehicle coverage image and label correction */
+.vehicle-coverage-card {
+  background: #0B315E;
+}
+
+.vehicle-coverage-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  background: #0B315E;
+  transform: none;
+}
+
+.vehicle-coverage-card__label {
+  top: 16px;
+  right: auto;
+  left: 18px;
+  width: fit-content;
+  max-width: calc(100% - 36px);
+  margin: 0;
+  text-align: left;
+  font-size: 21px;
+  line-height: 1.2;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+
+.vehicle-coverage-card:hover .vehicle-coverage-card__image {
+  transform: none;
+}
+
+@media (max-width: 600px) {
+  .vehicle-coverage-card__label {
+    top: 13px;
+    left: 14px;
+    font-size: 18px;
+  }
+}
+
+/* VEHICLE-COVERAGE-TRUE-FULL-PHOTOS */
+.vehicle-coverage-grid {
+  grid-template-rows: repeat(3, 230px);
+}
+
+.vehicle-coverage-card {
+  position: relative;
+  overflow: hidden;
+  background: #0B315E;
+}
+
+.vehicle-coverage-card__backdrop {
+  display: none !important;
+}
+
+.vehicle-coverage-card__image {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  object-fit: contain;
+  object-position: center;
+  background: #0B315E;
+  transform: none;
+}
+
+.vehicle-coverage-card:hover .vehicle-coverage-card__image {
+  transform: none;
+}
+
+.vehicle-coverage-card__overlay {
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(2, 18, 42, 0.38) 0%,
+    rgba(2, 18, 42, 0.04) 34%,
+    transparent 55%
+  );
+}
+
+.vehicle-coverage-card__label {
+  z-index: 3;
+  top: 15px;
+  right: auto;
+  left: 18px;
+  font-size: 19px;
+  text-align: left;
+}
+
+@media (max-width: 900px) {
+  .vehicle-coverage-grid {
+    grid-auto-rows: 230px;
+  }
+}
+
+@media (max-width: 600px) {
+  .vehicle-coverage-grid {
+    grid-auto-rows: 230px;
+  }
+
+  .vehicle-coverage-card:nth-child(2) {
+    min-height: 320px;
+    grid-row: auto;
+  }
+
+  .vehicle-coverage-card__image {
+    padding: 8px;
+  }
+
+  .vehicle-coverage-card__label {
+    top: 13px;
+    left: 14px;
+    font-size: 17px;
+  }
+}
+/* END VEHICLE-COVERAGE-TRUE-FULL-PHOTOS */
+
+
+/* GENEVIN FINAL EDGE-TO-EDGE VEHICLE PHOTOS */
+
+.vehicle-coverage-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, 230px);
+  gap: 16px;
+}
+
+.vehicle-coverage-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #0B315E;
+}
+
+.vehicle-coverage-card__backdrop {
+  display: none !important;
+}
+
+.vehicle-coverage-card__image {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0 !important;
+  object-fit: cover;
+  object-position: center;
+  background: transparent;
+  transform: none;
+}
+
+.vehicle-coverage-card:hover .vehicle-coverage-card__image {
+  transform: none;
+}
+
+.vehicle-coverage-card__overlay {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(2, 18, 42, 0.45) 0%,
+    rgba(2, 18, 42, 0.10) 35%,
+    transparent 60%
+  );
+}
+
+.vehicle-coverage-card__label {
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+  right: auto;
+  left: 18px;
+  width: fit-content;
+  max-width: calc(100% - 36px);
+  margin: 0;
+  color: #FFFFFF;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: left;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+
+@media (max-width: 900px) {
+  .vehicle-coverage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: 230px;
+  }
+
+  .vehicle-coverage-card:nth-child(n) {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .vehicle-coverage-card:nth-child(2) {
+    grid-row: span 2;
+  }
+}
+
+@media (max-width: 600px) {
+  .vehicle-coverage-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+    gap: 14px;
+  }
+
+  .vehicle-coverage-card:nth-child(n) {
+    grid-column: auto;
+    grid-row: auto;
+    aspect-ratio: 1.56 / 1;
+  }
+
+  .vehicle-coverage-card:nth-child(2) {
+    aspect-ratio: 0.76 / 1;
+  }
+
+  .vehicle-coverage-card__label {
+    top: 13px;
+    left: 14px;
+    font-size: 18px;
+  }
+}
+
+/* END GENEVIN FINAL EDGE-TO-EDGE VEHICLE PHOTOS */
+
+/* GENEVIN DISCOVER PHOTO-FIRST BENTO LAYOUT */
+
+.home-feature-section {
+  padding: 72px 0 84px;
+  background: linear-gradient(180deg, #F5FAFF 0%, #EAF4FF 100%);
+}
+
+.home-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, 180px);
+  gap: 16px;
+  margin-top: 36px;
+}
+
+/* Consistent vertical photo-first cards */
+.home-feature-grid > .home-feature-card {
+  display: flex !important;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column !important;
+  overflow: hidden;
+  padding: 0 !important;
+  border: 1px solid #DCE8F5;
+  border-radius: 16px;
+  background: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(7, 63, 134, 0.09);
+}
+
+.home-feature-grid > .home-feature-card:hover {
+  transform: translateY(-3px);
+}
+
+/* Photo is always above the caption */
+.home-feature-grid > .home-feature-card .home-feature-card__image {
+  position: relative !important;
+  inset: auto !important;
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: auto !important;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* Compact caption beneath the photo */
+.home-feature-grid > .home-feature-card .home-feature-card__body {
+  position: relative !important;
+  inset: auto !important;
+  display: flex;
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 47px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  height: auto;
+  padding: 6px 11px 7px;
+  border: 0;
+  border-top: 1px solid #E8EFF7;
+  background: #FFFFFF;
+  text-align: left;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.home-feature-grid > .home-feature-card .home-feature-card__title {
+  margin: 0;
+  color: #073F86;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.home-feature-grid > .home-feature-card .home-feature-card__description {
+  margin: 3px 0 0;
+  color: #647C9A;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+/* Desktop asymmetric bento positions */
+.home-feature-grid > .home-feature-card:nth-child(1) {
+  grid-area: 1 / 1 / 2 / 2;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(2) {
+  grid-area: 1 / 2 / 3 / 4;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(3) {
+  grid-area: 1 / 4 / 2 / 5;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(4) {
+  grid-area: 2 / 1 / 3 / 2;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(5) {
+  grid-area: 2 / 4 / 3 / 5;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(6) {
+  grid-area: 3 / 1 / 4 / 2;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(7) {
+  grid-area: 3 / 2 / 4 / 3;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(8) {
+  grid-area: 3 / 3 / 4 / 4;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(9) {
+  grid-area: 3 / 4 / 4 / 5;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(10) {
+  grid-area: 4 / 1 / 5 / 2;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(11) {
+  grid-area: 4 / 2 / 5 / 3;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(12) {
+  grid-area: 4 / 3 / 5 / 5;
+}
+
+/* Tablet */
+@media (max-width: 1100px) {
+  .home-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: 205px;
+    gap: 15px;
+  }
+
+  .home-feature-grid > .home-feature-card {
+    grid-area: auto !important;
+  }
+
+  .home-feature-grid > .home-feature-card:nth-child(2) {
+    grid-column: span 2;
+  }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .home-feature-section {
+    padding: 48px 0 60px;
+  }
+
+  .home-feature-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-auto-rows: 225px;
+    gap: 14px;
+    margin-top: 26px;
+  }
+
+  .home-feature-grid > .home-feature-card {
+    grid-area: auto !important;
+    grid-column: 1 / -1 !important;
+    min-height: 225px;
+  }
+
+  .home-feature-grid > .home-feature-card .home-feature-card__title {
+    font-size: 14px;
+  }
+
+  .home-feature-grid > .home-feature-card .home-feature-card__description {
+    font-size: 11px;
+  }
+}
+
+/* END GENEVIN DISCOVER PHOTO-FIRST BENTO LAYOUT */
+
+
+/* GENEVIN DISCOVER CARD IMAGE VISIBILITY FIX */
+
+/* Reset conflicting horizontal card layouts */
+.home-feature-grid > .home-feature-card:nth-child(n) {
+  display: flex !important;
+  flex-direction: column !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+/* Force all twelve images to render as visible photo panels */
+.home-feature-grid > .home-feature-card:nth-child(n) .home-feature-card__image {
+  position: relative !important;
+  inset: auto !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 90px !important;
+  aspect-ratio: auto !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  background: #EAF4FF;
+}
+
+/* Uniform compact caption below every image */
+.home-feature-grid > .home-feature-card:nth-child(n) .home-feature-card__body {
+  position: relative !important;
+  inset: auto !important;
+  display: flex !important;
+  flex: 0 0 auto !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 45px !important;
+  padding: 6px 11px !important;
+  border: 0 !important;
+  border-top: 1px solid #E8EFF7 !important;
+  background: #FFFFFF !important;
+  text-align: left !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(n) .home-feature-card__title {
+  margin: 0 !important;
+  color: #073F86 !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+}
+
+.home-feature-grid > .home-feature-card:nth-child(n) .home-feature-card__description {
+  margin: 3px 0 0 !important;
+  color: #647C9A !important;
+  font-size: 11px !important;
+  line-height: 1.3 !important;
+}
+
+/* Tablet layout */
+@media (max-width: 1100px) {
+  .home-feature-grid > .home-feature-card:nth-child(n) {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .home-feature-grid > .home-feature-card:nth-child(n) .home-feature-card__image {
+    min-height: 120px !important;
+  }
+}
+
+/* Mobile layout */
+@media (max-width: 640px) {
+  .home-feature-grid > .home-feature-card:nth-child(n) {
+    display: flex !important;
+    min-height: 225px !important;
+    grid-column: 1 / -1 !important;
+    flex-direction: column !important;
+  }
+
+  .home-feature-grid > .home-feature-card:nth-child(n) .home-feature-card__image {
+    min-height: 160px !important;
+  }
+}
+
+/* END GENEVIN DISCOVER CARD IMAGE VISIBILITY FIX */
+
+
+/* GENEVIN UNIFIED RESPONSIVE HERO */
+
+/* Desktop and laptop: two independent columns */
+.home-hero {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: clamp(400px, calc(100svh - 94px - 98px), 500px) !important;
+  min-height: 400px !important;
+  max-height: 500px;
+  overflow: hidden;
+  background: #F7FAFF !important;
+  background-image: none !important;
+}
+
+.home-hero__container {
+  display: grid !important;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  align-items: center !important;
+  column-gap: clamp(12px, 2vw, 28px);
+  width: 100%;
+  height: 100%;
+  min-height: 0 !important;
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
+}
+
+.home-hero__content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 520px;
+  min-width: 0;
+}
+
+.home-hero__visual {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  min-width: 0;
+  object-fit: contain;
+  object-position: center;
+  align-self: center;
+  justify-self: end;
+}
+
+/* Compact desktop spacing */
+.home-hero__content > div:first-child {
+  margin-bottom: 7px !important;
+}
+
+.home-hero__content h1 {
+  font-size: clamp(34px, 3.4vw, 46px) !important;
+  line-height: 1.08 !important;
+}
+
+.home-hero__description {
+  margin-top: 9px !important;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+
+.home-hero__form {
+  margin-top: 9px !important;
+  padding: 10px !important;
+}
+
+.home-hero__form input.input,
+.home-hero__form form button {
+  height: 50px !important;
+  min-height: 50px !important;
+}
+
+.home-hero__form form > label {
+  margin-top: 7px !important;
+}
+
+.home-hero__recaptcha {
+  margin-top: 8px !important;
+  padding-top: 7px !important;
+  padding-bottom: 7px !important;
+}
+
+.home-hero__trust {
+  margin-top: 8px !important;
+}
+
+.home-partner-logos {
+  height: 98px !important;
+  min-height: 98px !important;
+  padding: 7px 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.home-partner-logos .container-x {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home-partner-logos__image {
+  display: block;
+  width: min(900px, 96%) !important;
+  height: 82px !important;
+  max-height: 82px !important;
+  object-fit: contain;
+  margin: 0 auto;
+}
+
+/* Tablet */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .home-hero {
+    height: clamp(420px, calc(100svh - 175px), 520px) !important;
+  }
+
+  .home-hero__container {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    column-gap: 12px;
+  }
+
+  .home-hero__content h1 {
+    font-size: clamp(30px, 4vw, 40px) !important;
+  }
+
+  .home-hero__visual {
+    width: 100%;
+  }
+}
+
+/* Mobile: content first, complete image below */
+@media (max-width: 640px) {
+  .home-hero {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none;
+  }
+
+  .home-hero__container {
+    display: flex !important;
+    height: auto;
+    min-height: 0 !important;
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 12px;
+    padding-top: 14px !important;
+    padding-bottom: 14px !important;
+  }
+
+  .home-hero__content {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .home-hero__content h1 {
+    font-size: clamp(30px, 7vw, 38px) !important;
+  }
+
+  .home-hero__visual {
+    width: 100%;
+    height: auto;
+    max-height: none;
+    margin: 0 auto;
+  }
+
+  .home-hero__trust > div {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 7px !important;
+  }
+
+  .home-partner-logos {
+    height: auto !important;
+    min-height: 78px !important;
+    padding: 7px 0 !important;
+  }
+
+  .home-partner-logos__image {
+    width: 100% !important;
+    height: auto !important;
+    max-height: 68px !important;
+  }
+}
+
+/* END GENEVIN UNIFIED RESPONSIVE HERO */
+
+
+/* GENEVIN HERO IMAGE SOFT RADIUS */
+.home-hero__visual {
+  border-radius: 18px !important;
+  border: 1px solid rgba(7, 63, 134, 0.10);
+  box-shadow: 0 12px 30px rgba(7, 35, 75, 0.12);
+}
+
+@media (max-width: 640px) {
+  .home-hero__visual {
+    border-radius: 14px !important;
+  }
+}
+/* END GENEVIN HERO IMAGE SOFT RADIUS */
+
+/* GENEVIN HERO ISSUE CAROUSEL */
+
+.home-hero-carousel {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: clamp(290px, 44svh, 370px);
+  min-height: 280px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 20px;
+  background: #082B52;
+  box-shadow: 0 14px 34px rgba(7, 43, 82, 0.16);
+}
+
+.home-hero-carousel__image {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  animation: genevin-carousel-fade 0.42s ease;
+}
+
+.home-hero-carousel__shade {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(3, 25, 55, 0.94) 0%,
+    rgba(3, 25, 55, 0.82) 38%,
+    rgba(3, 25, 55, 0.34) 68%,
+    rgba(3, 25, 55, 0.08) 100%
+  );
+  pointer-events: none;
+}
+
+.home-hero-carousel__content {
+  position: absolute;
+  z-index: 2;
+  top: 25px;
+  bottom: 64px;
+  left: 26px;
+  display: flex;
+  width: min(58%, 350px);
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  color: #FFFFFF;
+}
+
+.home-hero-carousel__category {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 15px;
+  padding: 7px 12px;
+  border: 1px solid rgba(244, 197, 66, 0.42);
+  border-radius: 999px;
+  background: rgba(244, 197, 66, 0.16);
+  color: #FFDA71;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+}
+
+.home-hero-carousel__content h2 {
+  margin: 0;
+  color: #FFFFFF;
+  font-size: clamp(21px, 2.05vw, 29px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.home-hero-carousel__content > p {
+  margin: 12px 0 0;
+  color: rgba(255, 255, 255, 0.91);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.home-hero-carousel__solution {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  margin-top: 18px;
+  padding: 11px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  border-radius: 12px;
+  background: rgba(238, 247, 255, 0.96);
+  color: #073F86;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.12);
+}
+
+.home-hero-carousel__solution-mark {
+  display: inline-flex;
+  flex: 0 0 19px;
+  width: 19px;
+  height: 19px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #1685E8;
+  color: white;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.home-hero-carousel__arrow {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  display: flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 3px;
+  transform: translateY(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: #073F86;
+  font-size: 27px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.15);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.home-hero-carousel__arrow:hover {
+  transform: translateY(-50%) scale(1.06);
+  background: #FFFFFF;
+}
+
+.home-hero-carousel__arrow--previous {
+  left: 12px;
+}
+
+.home-hero-carousel__arrow--next {
+  right: 12px;
+}
+
+.home-hero-carousel__pagination {
+  position: absolute;
+  z-index: 4;
+  right: 18px;
+  bottom: 14px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.home-hero-carousel__dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.home-hero-carousel__dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.65);
+  cursor: pointer;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.home-hero-carousel__dot.is-active {
+  width: 23px;
+  background: #39A9E8;
+}
+
+.home-hero-carousel__count {
+  position: absolute;
+  right: 0;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 11px;
+  font-weight: 700;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+@keyframes genevin-carousel-fade {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+/* Tablet */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .home-hero-carousel {
+    height: clamp(260px, 38svh, 320px);
+    min-height: 250px;
+  }
+
+  .home-hero-carousel__content {
+    top: 18px;
+    bottom: 55px;
+    left: 20px;
+    width: 64%;
+  }
+
+  .home-hero-carousel__category {
+    margin-bottom: 10px;
+    font-size: 9px;
+  }
+
+  .home-hero-carousel__content h2 {
+    font-size: 20px;
+  }
+
+  .home-hero-carousel__content > p {
+    font-size: 12px;
+  }
+
+  .home-hero-carousel__solution {
+    margin-top: 12px;
+    padding: 8px 9px;
+    font-size: 10px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .home-hero-carousel {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1.38 / 1;
+    border-radius: 16px;
+  }
+
+  .home-hero-carousel__content {
+    top: 15px;
+    bottom: 48px;
+    left: 16px;
+    width: min(68%, 285px);
+  }
+
+  .home-hero-carousel__category {
+    margin-bottom: 9px;
+    padding: 5px 8px;
+    font-size: 8px;
+  }
+
+  .home-hero-carousel__content h2 {
+    font-size: clamp(17px, 4.6vw, 22px);
+  }
+
+  .home-hero-carousel__content > p {
+    margin-top: 8px;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .home-hero-carousel__solution {
+    gap: 6px;
+    margin-top: 9px;
+    padding: 7px 8px;
+    font-size: 9px;
+  }
+
+  .home-hero-carousel__solution-mark {
+    flex-basis: 16px;
+    width: 16px;
+    height: 16px;
+    font-size: 10px;
+  }
+
+  .home-hero-carousel__arrow {
+    width: 29px;
+    height: 29px;
+    font-size: 23px;
+  }
+
+  .home-hero-carousel__arrow--previous {
+    left: 6px;
+  }
+
+  .home-hero-carousel__arrow--next {
+    right: 6px;
+  }
+
+  .home-hero-carousel__pagination {
+    right: 12px;
+    bottom: 10px;
+    left: 12px;
+  }
+
+  .home-hero-carousel__dots {
+    gap: 6px;
+  }
+
+  .home-hero-carousel__dot {
+    width: 6px;
+    height: 6px;
+  }
+
+  .home-hero-carousel__dot.is-active {
+    width: 17px;
+  }
+
+  .home-hero-carousel__count {
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-carousel__image,
+  .home-hero-carousel__arrow,
+  .home-hero-carousel__dot {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* END GENEVIN HERO ISSUE CAROUSEL */
+
+
+/* GENEVIN CAROUSEL REMOVE DARK OVERLAY */
+.home-hero-carousel__shade {
+  background: transparent !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.home-hero-carousel__content h2,
+.home-hero-carousel__content > p {
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+/* END GENEVIN CAROUSEL REMOVE DARK OVERLAY */
+
+/* GENEVIN CAROUSEL FROSTED CATEGORY LABEL */
+.home-hero-carousel__category {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #073F86;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  box-shadow: 0 4px 14px rgba(7, 35, 75, 0.10);
+}
+
+@media (max-width: 640px) {
+  .home-hero-carousel__category {
+    padding: 6px 10px;
+    font-size: 9px;
+  }
+}
+/* END GENEVIN CAROUSEL FROSTED CATEGORY LABEL */
+
+
+/* GENEVIN CAROUSEL NAVIGATION REPOSITION */
+
+/* Move both navigation buttons to the upper-right corner */
+.home-hero-carousel__arrow {
+  top: 14px !important;
+  z-index: 5 !important;
+  transform: none !important;
+}
+
+.home-hero-carousel__arrow--previous {
+  right: 54px !important;
+  left: auto !important;
+}
+
+.home-hero-carousel__arrow--next {
+  right: 14px !important;
+  left: auto !important;
+}
+
+.home-hero-carousel__arrow:hover {
+  transform: scale(1.06) !important;
+}
+
+/* Smaller placement on mobile */
+@media (max-width: 640px) {
+  .home-hero-carousel__arrow {
+    top: 10px !important;
+    width: 29px;
+    height: 29px;
+  }
+
+  .home-hero-carousel__arrow--previous {
+    right: 46px !important;
+  }
+
+  .home-hero-carousel__arrow--next {
+    right: 10px !important;
+  }
+}
+
+/* END GENEVIN CAROUSEL NAVIGATION REPOSITION */
+
+/* GENEVIN CAROUSEL MATCH LEFT COLUMN HEIGHT */
+
+/* Let the hero section follow the actual content height */
+@media (min-width: 641px) {
+  .home-hero {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+  }
+
+  /* Both columns stretch to the same grid row height */
+  .home-hero__container {
+    display: grid !important;
+    height: auto !important;
+    min-height: 0 !important;
+    align-items: stretch !important;
+    padding-top: 18px !important;
+    padding-bottom: 18px !important;
+  }
+
+  /* Keep the left content vertically balanced */
+  .home-hero__content {
+    align-self: stretch !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  /* Carousel matches the complete left content height */
+  .home-hero-carousel {
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    align-self: stretch !important;
+  }
+}
+
+/* Keep the existing stacked mobile layout unchanged */
+@media (max-width: 640px) {
+  .home-hero {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+}
+
+/* END GENEVIN CAROUSEL MATCH LEFT COLUMN HEIGHT */
+
+/* GENEVIN VEHICLE COVERAGE SOFT IMAGE TREATMENT */
+
+/* Soften vehicle photography without affecting labels or card layout */
+.vehicle-coverage-card__image {
+  opacity: 0.80 !important;
+  filter: saturate(0.82) contrast(0.94) brightness(1.04) !important;
+  transition: opacity 0.25s ease, filter 0.25s ease !important;
+}
+
+/* Keep the image slightly clearer on hover */
+.vehicle-coverage-card:hover .vehicle-coverage-card__image {
+  opacity: 0.88 !important;
+  filter: saturate(0.90) contrast(0.97) brightness(1.03) !important;
+}
+
+/* END GENEVIN VEHICLE COVERAGE SOFT IMAGE TREATMENT */
+
+
+/* GENEVIN CAROUSEL TOP LABEL BOTTOM CONTENT */
+
+/* Category label stays in the upper-left corner */
+.home-hero-carousel__content {
+  top: 23px !important;
+  right: auto !important;
+  bottom: 22px !important;
+  left: 26px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  width: min(62%, 390px) !important;
+}
+
+.home-hero-carousel__category {
+  align-self: flex-start;
+  flex-shrink: 0;
+  margin: 0 !important;
+}
+
+/* Keep the main copy and solution grouped at the bottom */
+.home-hero-carousel__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  margin-top: auto;
+}
+
+.home-hero-carousel__body h2 {
+  margin: 0 !important;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.42);
+}
+
+.home-hero-carousel__body > p {
+  margin: 0 !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.48);
+}
+
+.home-hero-carousel__body .home-hero-carousel__solution {
+  width: 100%;
+  margin: 3px 0 0 !important;
+}
+
+/* Mobile positioning */
+@media (max-width: 640px) {
+  .home-hero-carousel__content {
+    top: 14px !important;
+    right: auto !important;
+    bottom: 43px !important;
+    left: 14px !important;
+    width: min(74%, 280px) !important;
+  }
+
+  .home-hero-carousel__body {
+    gap: 6px;
+  }
+
+  .home-hero-carousel__body h2 {
+    font-size: clamp(16px, 4.4vw, 20px);
+  }
+
+  .home-hero-carousel__body .home-hero-carousel__solution {
+    margin-top: 2px !important;
+  }
+}
+
+/* END GENEVIN CAROUSEL TOP LABEL BOTTOM CONTENT */
+
+
+/* GENEVIN CAROUSEL PAGINATION CLEARANCE */
+
+/* Reserve clear space between the caption and pagination */
+.home-hero-carousel__content {
+  bottom: 43px !important;
+}
+
+/* Move pagination closer to the lower edge */
+.home-hero-carousel__pagination {
+  bottom: 6px !important;
+  z-index: 6 !important;
+}
+
+/* Keep the pagination clear of the caption on mobile */
+@media (max-width: 640px) {
+  .home-hero-carousel__content {
+    bottom: 36px !important;
+  }
+
+  .home-hero-carousel__pagination {
+    bottom: 5px !important;
+  }
+}
+
+/* END GENEVIN CAROUSEL PAGINATION CLEARANCE */
+
+
+/* GENEVIN LIGHT PRICING REDESIGN */
+
+.home-pricing-section {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(52px, 6vw, 82px) 0;
+  background:
+    radial-gradient(circle at 5% 30%, rgba(57, 169, 232, 0.12), transparent 28%),
+    radial-gradient(circle at 95% 80%, rgba(57, 169, 232, 0.11), transparent 30%),
+    linear-gradient(135deg, #EAF6FF 0%, #DDEEFF 100%);
+}
+
+.home-pricing-heading {
+  max-width: 1120px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.home-pricing-kicker {
+  margin: 0 0 12px;
+  color: #073F86;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.home-pricing-title {
+  margin: 0 auto;
+  font-size: clamp(32px, 4vw, 50px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  text-align: center;
+}
+
+.home-pricing-title__blue {
+  color: #39A9E8;
+}
+
+.home-pricing-title__navy {
+  color: #073F86;
+}
+
+.home-pricing-title__gold {
+  color: #F4C542;
+}
+
+.home-pricing-subtitle {
+  max-width: 850px;
+  margin: 14px auto 0;
+  color: #365B88;
+  font-size: 16px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.home-pricing-card-wrap {
+  width: 100%;
+  max-width: 1180px;
+  margin: clamp(28px, 3.5vw, 42px) auto 0;
+}
+
+.home-pricing-card {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 21px;
+  background: #FFFFFF;
+  box-shadow: 0 18px 48px rgba(27, 82, 137, 0.13);
+}
+
+.home-pricing-card__top {
+  display: grid;
+  grid-template-columns: minmax(330px, 0.78fr) minmax(0, 1.22fr);
+  min-height: 340px;
+  background: #FFFFFF;
+}
+
+.home-pricing-card__content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 28px 32px;
+  background: linear-gradient(110deg, #FFFFFF 0%, #FFFFFF 78%, rgba(255, 255, 255, 0.96) 100%);
+}
+
+.home-pricing-card__eyebrow {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: #4A78A9;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.home-pricing-card__content h3 {
+  margin: 0;
+  color: #073F86;
+  font-size: clamp(23px, 2.2vw, 30px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.home-pricing-card__price {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+
+.home-pricing-card__price span {
+  color: #F4B91F;
+  font-size: clamp(38px, 4vw, 52px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.home-pricing-card__price small {
+  color: #647C9A;
+  font-size: 17px;
+}
+
+.home-pricing-card__description {
+  max-width: 360px;
+  margin: 13px 0 0;
+  color: #526B8A;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.home-pricing-card__actions {
+  display: flex;
+  width: 100%;
+  max-width: 350px;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 17px;
+}
+
+.home-pricing-card__button {
+  display: flex;
+  min-height: 47px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.home-pricing-card__button:hover {
+  transform: translateY(-1px);
+}
+
+.home-pricing-card__button--primary {
+  background: #087DF3;
+  color: #FFFFFF;
+  box-shadow: 0 5px 14px rgba(8, 125, 243, 0.18);
+}
+
+.home-pricing-card__button--primary:hover {
+  background: #066DDA;
+}
+
+.home-pricing-card__button--secondary {
+  border-color: #164D91;
+  background: #FFFFFF;
+  color: #073F86;
+}
+
+.home-pricing-card__button--secondary:hover {
+  background: #F0F7FF;
+}
+
+.home-pricing-card__visual {
+  position: relative;
+  min-width: 0;
+  min-height: 340px;
+  overflow: hidden;
+  background: #DCEEFF;
+}
+
+.home-pricing-card__visual::before {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 18%;
+  background: linear-gradient(90deg, #FFFFFF 0%, rgba(255, 255, 255, 0) 100%);
+  content: "";
+  pointer-events: none;
+}
+
+.home-pricing-card__visual img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 340px;
+  object-fit: cover;
+  object-position: center;
+}
+
+.home-pricing-card__features {
+  padding: 24px 32px 29px;
+  border-top: 1px solid #E5F0FA;
+  background: #FFFFFF;
+}
+
+.home-pricing-card__features h4 {
+  margin: 0 0 16px;
+  color: #073F86;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.home-pricing-card__features ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-pricing-card__features li {
+  display: grid;
+  grid-template-columns: 40px 18px minmax(0, 1fr);
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  color: #173C6B;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.home-pricing-card__feature-icon {
+  display: flex;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  background: #E7F2FF;
+  color: #0756B9;
+}
+
+.home-pricing-card__feature-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #16A34A;
+}
+
+.home-pricing-card__feature-label {
+  min-width: 0;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+  .home-pricing-card__top {
+    grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.1fr);
+  }
+
+  .home-pricing-card__content {
+    padding: 24px;
+  }
+
+  .home-pricing-card__features {
+    padding: 22px 24px 26px;
+  }
+
+  .home-pricing-card__features ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .home-pricing-section {
+    padding: 46px 0 54px;
+  }
+
+  .home-pricing-kicker {
+    margin-bottom: 9px;
+    font-size: 16px;
+  }
+
+  .home-pricing-title {
+    font-size: clamp(27px, 7vw, 34px);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+
+  .home-pricing-subtitle {
+    margin-top: 10px;
+    font-size: 14px;
+  }
+
+  .home-pricing-card-wrap {
+    margin-top: 25px;
+  }
+
+  .home-pricing-card {
+    border-radius: 17px;
+  }
+
+  .home-pricing-card__top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-pricing-card__content {
+    padding: 23px 20px 22px;
+  }
+
+  .home-pricing-card__content h3 {
+    font-size: 25px;
+  }
+
+  .home-pricing-card__price span {
+    font-size: 43px;
+  }
+
+  .home-pricing-card__actions {
+    max-width: none;
+  }
+
+  .home-pricing-card__visual {
+    min-height: 0;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .home-pricing-card__visual img {
+    min-height: 0;
+    height: 100%;
+  }
+
+  .home-pricing-card__visual::before {
+    display: none;
+  }
+
+  .home-pricing-card__features {
+    padding: 21px 19px 23px;
+  }
+
+  .home-pricing-card__features h4 {
+    font-size: 18px;
+  }
+
+  .home-pricing-card__features ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .home-pricing-card__features li {
+    grid-template-columns: 36px 17px minmax(0, 1fr);
+    gap: 9px;
+    font-size: 13px;
+  }
+
+  .home-pricing-card__feature-icon {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* END GENEVIN LIGHT PRICING REDESIGN */
+
+
+/* GENEVIN PRICING VIEWPORT FIT */
+
+.home-pricing-section {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: calc(100svh - 84px);
+  padding: clamp(18px, 2.7svh, 27px) 0;
+}
+
+.home-pricing-section > .container-x {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.home-pricing-heading {
+  flex: 0 0 auto;
+}
+
+.home-pricing-kicker {
+  margin-bottom: 9px;
+  font-size: clamp(16px, 1.3vw, 19px);
+}
+
+.home-pricing-title {
+  font-size: clamp(32px, 2.95vw, 50px);
+  line-height: 1.1;
+}
+
+.home-pricing-subtitle {
+  margin-top: 10px;
+  font-size: clamp(13px, 1vw, 16px);
+}
+
+.home-pricing-card-wrap {
+  margin-top: clamp(16px, 2.5svh, 24px);
+}
+
+.home-pricing-card__top {
+  min-height: clamp(280px, 40svh, 375px);
+}
+
+.home-pricing-card__content {
+  padding: clamp(20px, 2.2vw, 30px);
+}
+
+.home-pricing-card__visual {
+  min-height: 0;
+}
+
+.home-pricing-card__visual img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: center;
+}
+
+.home-pricing-card__features {
+  padding: 17px 30px 19px;
+}
+
+.home-pricing-card__features h4 {
+  margin-bottom: 12px;
+  font-size: 19px;
+}
+
+.home-pricing-card__features ul {
+  gap: 8px 20px;
+}
+
+.home-pricing-card__features li {
+  min-height: 36px;
+}
+
+/* Compact desktop displays */
+@media (min-width: 901px) and (max-height: 820px) {
+  .home-pricing-section {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+
+  .home-pricing-kicker {
+    margin-bottom: 6px;
+  }
+
+  .home-pricing-title {
+    font-size: clamp(30px, 3vw, 42px);
+  }
+
+  .home-pricing-subtitle {
+    margin-top: 7px;
+  }
+
+  .home-pricing-card-wrap {
+    margin-top: 14px;
+  }
+
+  .home-pricing-card__top {
+    min-height: clamp(250px, 36svh, 310px);
+  }
+
+  .home-pricing-card__features {
+    padding-top: 13px;
+    padding-bottom: 14px;
+  }
+
+  .home-pricing-card__features ul {
+    gap: 5px 16px;
+  }
+
+  .home-pricing-card__features li {
+    min-height: 32px;
+  }
+}
+
+/* Tablet layout */
+@media (min-width: 641px) and (max-width: 900px) {
+  .home-pricing-section {
+    min-height: calc(100svh - 76px);
+    padding: 20px 0;
+  }
+
+  .home-pricing-title {
+    font-size: clamp(30px, 4vw, 40px);
+  }
+
+  .home-pricing-card__top {
+    min-height: clamp(270px, 37svh, 340px);
+  }
+
+  .home-pricing-card__content {
+    padding: 20px;
+  }
+
+  .home-pricing-card__features {
+    padding: 17px 20px;
+  }
+}
+
+/* Mobile layout */
+@media (max-width: 640px) {
+  .home-pricing-section {
+    min-height: calc(100svh - 68px);
+    padding: 13px 0 16px;
+  }
+
+  .home-pricing-heading {
+    padding-inline: 3px;
+  }
+
+  .home-pricing-kicker {
+    margin-bottom: 5px;
+    font-size: 14px;
+  }
+
+  .home-pricing-title {
+    font-size: clamp(23px, 6.5vw, 31px);
+    line-height: 1.12;
+  }
+
+  .home-pricing-subtitle {
+    margin-top: 7px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .home-pricing-card-wrap {
+    margin-top: 12px;
+  }
+
+  .home-pricing-card {
+    border-radius: 14px;
+  }
+
+  .home-pricing-card__top {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .home-pricing-card__visual {
+    order: 0;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 6;
+  }
+
+  .home-pricing-card__visual img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+  }
+
+  .home-pricing-card__visual::before {
+    display: none;
+  }
+
+  .home-pricing-card__content {
+    order: 1;
+    padding: 12px 16px 14px;
+  }
+
+  .home-pricing-card__eyebrow {
+    margin-bottom: 5px;
+    font-size: 9px;
+  }
+
+  .home-pricing-card__content h3 {
+    font-size: 20px;
+  }
+
+  .home-pricing-card__price {
+    margin-top: 7px;
+  }
+
+  .home-pricing-card__price span {
+    font-size: 32px;
+  }
+
+  .home-pricing-card__price small {
+    font-size: 13px;
+  }
+
+  .home-pricing-card__description {
+    margin-top: 6px;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .home-pricing-card__actions {
+    flex-direction: row;
+    max-width: none;
+    gap: 7px;
+    margin-top: 10px;
+  }
+
+  .home-pricing-card__button {
+    min-height: 38px;
+    flex: 1;
+    gap: 5px;
+    padding: 7px 5px;
+    font-size: 10px;
+  }
+
+  .home-pricing-card__features {
+    padding: 12px 14px 14px;
+  }
+
+  .home-pricing-card__features h4 {
+    margin-bottom: 8px;
+    font-size: 15px;
+  }
+
+  .home-pricing-card__features ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 9px;
+  }
+
+  .home-pricing-card__features li {
+    grid-template-columns: 27px 13px minmax(0, 1fr);
+    min-height: 29px;
+    gap: 5px;
+    font-size: 10px;
+    line-height: 1.2;
+  }
+
+  .home-pricing-card__feature-icon {
+    width: 27px;
+    height: 27px;
+    border-radius: 8px;
+  }
+
+  .home-pricing-card__feature-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .home-pricing-card__feature-check svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+/* Very short mobile screens */
+@media (max-width: 640px) and (max-height: 720px) {
+  .home-pricing-section {
+    padding-top: 8px;
+    padding-bottom: 10px;
+  }
+
+  .home-pricing-title {
+    font-size: 23px;
+  }
+
+  .home-pricing-card__visual {
+    aspect-ratio: 16 / 5;
+  }
+
+  .home-pricing-card__features {
+    padding-top: 9px;
+    padding-bottom: 10px;
+  }
+
+  .home-pricing-card__features ul {
+    gap: 4px 7px;
+  }
+
+  .home-pricing-card__features li {
+    min-height: 25px;
+  }
+}
+
+/* END GENEVIN PRICING VIEWPORT FIT */
+
+
+/* GENEVIN PRICING IMAGE FULL DISPLAY */
+
+/* Keep the pricing image in a clean horizontal frame */
+.home-pricing-card__visual {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  background: linear-gradient(
+    135deg,
+    #EAF6FF 0%,
+    #DDEEFF 100%
+  ) !important;
+}
+
+/* Show the complete car without cropping */
+.home-pricing-card__visual img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  padding: 8px !important;
+  box-sizing: border-box !important;
+  object-fit: contain !important;
+  object-position: center center !important;
+}
+
+/* Remove the previous white fade over the vehicle image */
+.home-pricing-card__visual::before {
+  display: none !important;
+}
+
+/* Preserve a landscape frame on mobile */
+@media (max-width: 640px) {
+  .home-pricing-card__visual {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 16 / 9 !important;
+  }
+
+  .home-pricing-card__visual img {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 5px !important;
+    object-fit: contain !important;
+  }
+}
+
+/* END GENEVIN PRICING IMAGE FULL DISPLAY */
+
+
+/* GENEVIN PRICING IMAGE SOFT BLEND */
+
+/* Blend the vehicle photograph naturally into the white pricing panel */
+.home-pricing-card__top {
+  background: #FFFFFF;
+}
+
+.home-pricing-card__visual {
+  position: relative !important;
+  isolation: isolate;
+  overflow: hidden;
+  background: #EAF6FF !important;
+}
+
+.home-pricing-card__visual img {
+  position: relative;
+  z-index: 0;
+  display: block;
+  object-fit: contain !important;
+  object-position: center center !important;
+  border-radius: 0;
+}
+
+/* Soft white transition from the pricing content into the photograph */
+.home-pricing-card__visual::before {
+  display: block !important;
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 46%;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(255, 255, 255, 0.94) 12%,
+    rgba(255, 255, 255, 0.72) 34%,
+    rgba(255, 255, 255, 0.32) 68%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+/* Keep the image clear on small screens */
+@media (max-width: 640px) {
+  .home-pricing-card__visual::before {
+    display: none !important;
+  }
+
+  .home-pricing-card__visual {
+    border-radius: 0;
+  }
+}
+
+/* END GENEVIN PRICING IMAGE SOFT BLEND */
+
+
+/* GENEVIN PRICING IMAGE EDGE-TO-EDGE */
+
+/* Fill the complete vehicle image panel */
+.home-pricing-card__visual {
+  position: relative !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  background: #EAF6FF !important;
+  border-radius: 0 16px 0 0;
+}
+
+/* Make the convertible image cover every corner */
+.home-pricing-card__visual img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  max-height: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+  border-radius: inherit !important;
+}
+
+/* Preserve the soft white blend on the left */
+.home-pricing-card__visual::before {
+  z-index: 2 !important;
+  pointer-events: none !important;
+}
+
+/* Mobile image panel */
+@media (max-width: 640px) {
+  .home-pricing-card__visual {
+    border-radius: 0 !important;
+  }
+
+  .home-pricing-card__visual img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+  }
+}
+
+/* END GENEVIN PRICING IMAGE EDGE-TO-EDGE */
+
+
+/* GENEVIN PRICING TOP SPACING ALIGNMENT */
+
+/* Match the vertical breathing room of the preceding homepage sections */
+.home-pricing-section {
+  padding-top: clamp(40px, 5.5svh, 56px) !important;
+}
+
+/* Keep mobile spacing proportional */
+@media (max-width: 640px) {
+  .home-pricing-section {
+    padding-top: 32px !important;
+  }
+}
+
+/* END GENEVIN PRICING TOP SPACING ALIGNMENT */
+
+
+/* GENEVIN PRICING HEADLINE ORDER */
+.home-pricing-kicker {
+  margin: 10px 0 0 !important;
+}
+
+@media (max-width: 640px) {
+  .home-pricing-kicker {
+    margin-top: 7px !important;
+  }
+}
+/* END GENEVIN PRICING HEADLINE ORDER */
+
+
+/* GENEVIN CUSTOMER TESTIMONIAL CAROUSEL */
+
+.genevin-testimonials-cta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(62px, 6vw, 88px) 0 58px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(20, 91, 170, 0.42), transparent 52%),
+    linear-gradient(145deg, #031A3A 0%, #062858 52%, #031F48 100%);
+  color: #FFFFFF;
+}
+
+.genevin-testimonials-cta__inner {
+  position: relative;
+  z-index: 2;
+}
+
+.genevin-testimonials-cta__vehicle {
+  position: absolute;
+  z-index: 0;
+  bottom: 0;
+  display: block;
+  width: clamp(190px, 23vw, 350px);
+  height: 155px;
+  object-fit: cover;
+  opacity: 0.27;
+  filter: brightness(0.72) saturate(0.78);
+  pointer-events: none;
+}
+
+.genevin-testimonials-cta__vehicle--left {
+  left: 0;
+  object-position: left center;
+  border-radius: 0 20px 0 0;
+}
+
+.genevin-testimonials-cta__vehicle--right {
+  right: 0;
+  object-position: right center;
+  border-radius: 20px 0 0 0;
+}
+
+.genevin-testimonials__heading {
+  max-width: 1050px;
+  margin: 0 auto 34px;
+  text-align: center;
+}
+
+.genevin-testimonials__heading h2 {
+  margin: 0;
+  color: #FFFFFF;
+  font-size: clamp(30px, 3.6vw, 47px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.genevin-testimonials__heading h2 span {
+  color: #1685F8;
+}
+
+.genevin-testimonials__heading p {
+  margin: 13px auto 0;
+  color: rgba(235, 244, 255, 0.83);
+  font-size: clamp(14px, 1.35vw, 18px);
+  line-height: 1.55;
+}
+
+.genevin-testimonials__heading-line {
+  display: block;
+  width: 58px;
+  height: 5px;
+  margin: 20px auto 0;
+  border-radius: 999px;
+  background: #087DF3;
+}
+
+.genevin-testimonials__carousel {
+  position: relative;
+  width: 100%;
+  padding: 0 48px;
+}
+
+.genevin-testimonials__grid {
+  display: grid;
+  align-items: stretch;
+  gap: clamp(13px, 1.55vw, 21px);
+  width: 100%;
+}
+
+.genevin-testimonial-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 290px;
+  flex-direction: column;
+  padding: clamp(20px, 2vw, 28px);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 17px;
+  background: linear-gradient(145deg, #FFFFFF 0%, #F7FAFF 100%);
+  color: #173C6B;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.13);
+}
+
+.genevin-testimonial-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.genevin-testimonial-card__topic {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid #D7E9FC;
+  border-radius: 999px;
+  background: #EAF4FF;
+  color: #0756B9;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.genevin-testimonial-card__slot {
+  color: #7991AF;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.genevin-testimonial-card__stars {
+  margin-top: 17px;
+  color: #A9BBD0;
+  font-size: 23px;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.genevin-testimonial-card__quote-mark {
+  position: absolute;
+  top: 45px;
+  right: 20px;
+  color: #DCEBFF;
+  font-size: 67px;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.genevin-testimonial-card blockquote {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  margin: 18px 0 22px;
+  color: #294B75;
+  font-size: clamp(13px, 1.1vw, 15px);
+  line-height: 1.65;
+}
+
+.genevin-testimonial-card__footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 15px;
+  border-top: 1px solid #E2ECF8;
+}
+
+.genevin-testimonial-card__avatar {
+  display: flex;
+  width: 43px;
+  height: 43px;
+  flex: 0 0 43px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #E2F0FF;
+  color: #0756B9;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.genevin-testimonial-card__footer div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.genevin-testimonial-card__footer strong {
+  color: #092F65;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.genevin-testimonial-card__footer small {
+  color: #69809D;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.genevin-testimonials__arrow {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  display: flex;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 4px;
+  transform: translateY(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: #087DF3;
+  font-size: 29px;
+  line-height: 1;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.17);
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.genevin-testimonials__arrow:hover {
+  transform: translateY(-50%) scale(1.06);
+  background: #EAF4FF;
+}
+
+.genevin-testimonials__arrow--left {
+  left: 0;
+}
+
+.genevin-testimonials__arrow--right {
+  right: 0;
+}
+
+.genevin-testimonials__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  margin-top: 24px;
+}
+
+.genevin-testimonials__dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(174, 207, 245, 0.66);
+  cursor: pointer;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.genevin-testimonials__dot.is-active {
+  width: 23px;
+  border-radius: 999px;
+  background: #1685F8;
+}
+
+.genevin-testimonials__notice {
+  max-width: 780px;
+  margin: 13px auto 0;
+  color: rgba(225, 238, 255, 0.68);
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.genevin-testimonials__cta {
+  position: relative;
+  z-index: 2;
+  max-width: 900px;
+  margin: clamp(44px, 5vw, 65px) auto 0;
+  text-align: center;
+}
+
+.genevin-testimonials__cta h2 {
+  margin: 0;
+  color: #FFFFFF;
+  font-size: clamp(27px, 3.2vw, 42px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.genevin-testimonials__cta p {
+  margin: 12px auto 0;
+  color: rgba(235, 244, 255, 0.83);
+  font-size: clamp(14px, 1.3vw, 17px);
+  line-height: 1.55;
+}
+
+.genevin-testimonials__cta-button {
+  display: inline-flex;
+  min-height: 53px;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  margin-top: 23px;
+  padding: 13px 32px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 11px;
+  background: #FFFFFF;
+  color: #0756B9;
+  font-size: 16px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.genevin-testimonials__cta-button:hover {
+  transform: translateY(-2px);
+  background: #EAF4FF;
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .genevin-testimonials-cta {
+    padding: 55px 0 48px;
+  }
+
+  .genevin-testimonial-card {
+    min-height: 275px;
+  }
+
+  .genevin-testimonials-cta__vehicle {
+    width: 210px;
+    height: 115px;
+    opacity: 0.18;
+  }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .genevin-testimonials-cta {
+    padding: 43px 0 40px;
+  }
+
+  .genevin-testimonials__heading {
+    margin-bottom: 23px;
+  }
+
+  .genevin-testimonials__heading h2 {
+    font-size: clamp(26px, 7vw, 33px);
+  }
+
+  .genevin-testimonials__heading p {
+    font-size: 13px;
+  }
+
+  .genevin-testimonials__heading-line {
+    margin-top: 15px;
+  }
+
+  .genevin-testimonials__carousel {
+    padding: 0 30px;
+  }
+
+  .genevin-testimonial-card {
+    min-height: 275px;
+    padding: 20px;
+  }
+
+  .genevin-testimonial-card blockquote {
+    font-size: 14px;
+  }
+
+  .genevin-testimonials__arrow {
+    width: 29px;
+    height: 29px;
+    font-size: 22px;
+  }
+
+  .genevin-testimonials__pagination {
+    gap: 9px;
+    margin-top: 18px;
+  }
+
+  .genevin-testimonials__dot {
+    width: 8px;
+    height: 8px;
+  }
+
+  .genevin-testimonials__dot.is-active {
+    width: 19px;
+  }
+
+  .genevin-testimonials__cta {
+    margin-top: 36px;
+  }
+
+  .genevin-testimonials__cta h2 {
+    font-size: 26px;
+  }
+
+  .genevin-testimonials__cta p {
+    font-size: 13px;
+  }
+
+  .genevin-testimonials__cta-button {
+    min-height: 47px;
+    margin-top: 17px;
+    padding: 11px 25px;
+    font-size: 14px;
+  }
+
+  .genevin-testimonials-cta__vehicle {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .genevin-testimonials__arrow,
+  .genevin-testimonials__dot,
+  .genevin-testimonials__cta-button {
+    transition: none;
+  }
+}
+
+/* END GENEVIN CUSTOMER TESTIMONIAL CAROUSEL */
+
+
+/* GENEVIN TESTIMONIAL MOCKUP PRESENTATION V2 */
+
+/* Give the carousel more room on desktop */
+.genevin-testimonials-cta__inner {
+  width: min(calc(100% - 72px), 1320px) !important;
+  max-width: 1320px !important;
+  margin-inline: auto !important;
+}
+
+.genevin-testimonials-cta {
+  padding: clamp(58px, 5.5vw, 78px) 0 58px;
+}
+
+.genevin-testimonials__heading {
+  max-width: 1120px;
+  margin-bottom: 36px;
+}
+
+.genevin-testimonials__heading h2 {
+  font-size: clamp(34px, 3.5vw, 48px);
+  line-height: 1.15;
+}
+
+.genevin-testimonials__heading p {
+  font-size: clamp(15px, 1.3vw, 18px);
+}
+
+.genevin-testimonials__carousel {
+  padding: 0 52px;
+}
+
+.genevin-testimonials__grid {
+  gap: clamp(16px, 1.6vw, 22px);
+}
+
+.genevin-testimonial-card {
+  min-height: 330px;
+  padding: 28px 27px 23px;
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.13);
+}
+
+.genevin-testimonial-card__rating {
+  display: flex;
+  align-items: center;
+  min-height: 31px;
+  color: #F4B51B;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: 0.055em;
+  line-height: 1;
+}
+
+.genevin-testimonial-card__quote-mark {
+  top: 17px;
+  right: 22px;
+  color: #D9E9FF;
+  font-size: 76px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.genevin-testimonial-card blockquote {
+  flex: 1;
+  margin: 20px 0 23px;
+  color: #294B75;
+  font-size: clamp(14px, 1.1vw, 16px);
+  line-height: 1.62;
+}
+
+.genevin-testimonial-card__footer {
+  gap: 14px;
+  padding-top: 16px;
+}
+
+.genevin-testimonial-card__avatar {
+  width: 54px;
+  height: 54px;
+  flex-basis: 54px;
+  font-size: 16px;
+}
+
+.genevin-testimonial-card__footer strong {
+  font-size: 15px;
+}
+
+.genevin-testimonial-card__footer small {
+  font-size: 12px;
+}
+
+.genevin-testimonials__arrow {
+  width: 44px;
+  height: 44px;
+  font-size: 31px;
+}
+
+.genevin-testimonials__pagination {
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.genevin-testimonials__dot {
+  width: 11px;
+  height: 11px;
+}
+
+.genevin-testimonials__dot.is-active {
+  width: 25px;
+}
+
+.genevin-testimonials__notice {
+  margin-top: 12px;
+  font-size: 10px;
+  color: rgba(225, 238, 255, 0.70);
+}
+
+.genevin-testimonials__cta {
+  margin-top: clamp(40px, 4vw, 56px);
+}
+
+.genevin-testimonials-cta__vehicle {
+  opacity: 0.22;
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .genevin-testimonials-cta__inner {
+    width: calc(100% - 48px) !important;
+  }
+
+  .genevin-testimonials__carousel {
+    padding: 0 40px;
+  }
+
+  .genevin-testimonial-card {
+    min-height: 315px;
+    padding: 23px 21px 20px;
+  }
+
+  .genevin-testimonial-card blockquote {
+    font-size: 14px;
+  }
+
+  .genevin-testimonials__cta {
+    margin-top: 38px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .genevin-testimonials-cta {
+    padding: 42px 0 40px;
+  }
+
+  .genevin-testimonials-cta__inner {
+    width: calc(100% - 28px) !important;
+  }
+
+  .genevin-testimonials__heading {
+    margin-bottom: 24px;
+  }
+
+  .genevin-testimonials__heading h2 {
+    font-size: clamp(27px, 7vw, 34px);
+  }
+
+  .genevin-testimonials__carousel {
+    padding: 0 30px;
+  }
+
+  .genevin-testimonial-card {
+    min-height: 300px;
+    padding: 22px 20px 20px;
+  }
+
+  .genevin-testimonial-card__rating {
+    font-size: 25px;
+  }
+
+  .genevin-testimonial-card blockquote {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  .genevin-testimonial-card__avatar {
+    width: 47px;
+    height: 47px;
+    flex-basis: 47px;
+  }
+
+  .genevin-testimonial-card__footer strong {
+    font-size: 14px;
+  }
+
+  .genevin-testimonial-card__footer small {
+    font-size: 11px;
+  }
+
+  .genevin-testimonials__arrow {
+    width: 30px;
+    height: 30px;
+    font-size: 23px;
+  }
+
+  .genevin-testimonials__cta {
+    margin-top: 34px;
+  }
+}
+
+/* END GENEVIN TESTIMONIAL MOCKUP PRESENTATION V2 */
+
+
+/* GENEVIN PRICING AND TESTIMONIAL SECTION SPACING */
+
+/* Add breathing room below the pricing card */
+.home-pricing-section {
+  padding-bottom: clamp(28px, 3.5svh, 42px) !important;
+}
+
+/* Keep the testimonial heading comfortably separated */
+.genevin-testimonials-cta {
+  padding-top: clamp(48px, 5vw, 66px) !important;
+}
+
+/* Compact desktop screens */
+@media (min-width: 901px) and (max-height: 820px) {
+  .home-pricing-section {
+    padding-bottom: 26px !important;
+  }
+
+  .genevin-testimonials-cta {
+    padding-top: 44px !important;
+  }
+}
+
+/* Mobile spacing */
+@media (max-width: 640px) {
+  .home-pricing-section {
+    padding-bottom: 26px !important;
+  }
+
+  .genevin-testimonials-cta {
+    padding-top: 38px !important;
+  }
+}
+
+/* END GENEVIN PRICING AND TESTIMONIAL SECTION SPACING */
+
+
+/* GENEVIN PRICING BOTTOM SPACING BALANCE */
+.home-pricing-section {
+  padding-bottom: 48px !important;
+}
+
+@media (max-width: 640px) {
+  .home-pricing-section {
+    padding-bottom: 32px !important;
+  }
+}
+/* END GENEVIN PRICING BOTTOM SPACING BALANCE */
+
+/* PRICING HEADING TYPOGRAPHY MATCH */
+.home-pricing-title {
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+
+.home-pricing-title__blue {
+  color: #39A9E8;
+}
+
+.home-pricing-title__navy {
+  color: #073F86;
+}
+
+.home-pricing-title__gold {
+  color: #F4C542;
+}
+
+@media (max-width: 768px) {
+  .home-pricing-title {
+    font-size: 32px;
+    line-height: 1.15;
+  }
+}
+
+/* PRICING HEADING ONE-LINE ADJUSTMENT */
+.home-pricing-title {
+  width: 100%;
+  max-width: none;
+  font-size: clamp(24px, 3.25vw, 44px);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .home-pricing-title {
+    font-size: clamp(23px, 5vw, 32px);
+    white-space: normal;
+  }
+}
+
+
+/* GENEVIN ORDER-NOW FULL VIEWPORT HERO */
+@media (min-width: 641px) {
+  .order-now-hero {
+    height: calc(100svh - 94px) !important;
+    min-height: calc(100svh - 94px) !important;
+    max-height: none !important;
+  }
+
+  .order-now-hero > .home-hero__container {
+    height: 100% !important;
+    min-height: 0 !important;
+    align-items: center !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .order-now-hero {
+    height: auto !important;
+    min-height: calc(100svh - 68px) !important;
+    max-height: none !important;
+  }
+}
+/* END GENEVIN ORDER-NOW FULL VIEWPORT HERO */
+
+/* GENEVIN PRICING PAGE FULL VIEWPORT */
+.pricing-page-hero {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: calc(100svh - 94px) !important;
+  padding-top: 24px !important;
+  padding-bottom: 24px !important;
+}
+
+.pricing-page-hero > .container-x {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.pricing-page-hero .home-pricing-heading {
+  margin-top: 0;
+}
+
+.pricing-page-hero .home-pricing-card-wrap {
+  margin-bottom: 0;
+}
+
+@media (max-width: 640px) {
+  .pricing-page-hero {
+    min-height: calc(100svh - 68px) !important;
+    padding-top: 18px !important;
+    padding-bottom: 20px !important;
+  }
+}
+/* END GENEVIN PRICING PAGE FULL VIEWPORT */
+/* GENEVIN PRICING CONTENT POSITION */
+@media (min-width: 641px) {
+  .pricing-page-hero .home-pricing-card__content {
+    transform: translateY(-12px);
+  }
+}
+/* END GENEVIN PRICING CONTENT POSITION */
+
+/* GENEVIN HOMEPAGE FROSTED IMAGE BACKGROUND */
+.home-page-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: #EAF4FF !important;
+}
+
+.home-page-hero::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  z-index: 0;
+  background-image:
+    linear-gradient(
+      110deg,
+      rgba(239, 248, 255, 0.80) 0%,
+      rgba(231, 243, 255, 0.70) 48%,
+      rgba(218, 237, 255, 0.64) 100%
+    ),
+    url('/optimized/hero-panorama.webp');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: blur(7px) saturate(120%);
+  transform: scale(1.03);
+  pointer-events: none;
+}
+
+.home-page-hero > .home-hero__container {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 640px) {
+  .home-page-hero::before {
+    filter: blur(5px) saturate(115%);
+    background-position: center;
+  }
+}
+/* END GENEVIN HOMEPAGE FROSTED IMAGE BACKGROUND */
+
+
+/* GENEVIN MOBILE FOOTER COMPACT */
+@media (max-width: 640px) {
+  .genevin-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    column-gap: 18px !important;
+    row-gap: 25px !important;
+    padding-top: 28px !important;
+    padding-bottom: 28px !important;
+  }
+
+  .genevin-footer-grid > div {
+    min-width: 0;
+  }
+
+  .genevin-footer-grid h3 {
+    margin-bottom: 12px !important;
+    font-size: 14px !important;
+  }
+
+  .genevin-footer-grid a,
+  .genevin-footer-grid p,
+  .genevin-footer-grid li {
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+  }
+
+  .genevin-footer-grid ul {
+    gap: 7px !important;
+  }
+
+  .genevin-footer-grid > div:last-child p {
+    line-height: 1.5 !important;
+  }
+
+  .genevin-footer-grid > div:last-child a {
+    margin-top: 10px !important;
+    padding: 9px 12px !important;
+  }
+
+  footer > div:last-child {
+    padding-top: 14px !important;
+    padding-bottom: 14px !important;
+    font-size: 12px !important;
+  }
+}
+/* END GENEVIN MOBILE FOOTER COMPACT */
+
+
+/* GENEVIN HOMEPAGE CTA VISUAL POLISH */
+
+/* Frosted automotive background */
+.home-page-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #EAF4FF !important;
+}
+
+.home-page-hero::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  z-index: 0;
+  background-image:
+    linear-gradient(
+      110deg,
+      rgba(240, 248, 255, 0.86) 0%,
+      rgba(232, 244, 255, 0.77) 48%,
+      rgba(218, 237, 255, 0.70) 100%
+    ),
+    url('/optimized/hero-panorama.webp');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: blur(8px) saturate(118%);
+  transform: scale(1.035);
+  pointer-events: none;
+}
+
+.home-page-hero > .home-hero__container {
+  position: relative;
+  z-index: 1;
+}
+
+/* Hero description glass panel */
+.home-page-hero .home-hero__description {
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+  background: rgba(255, 255, 255, 0.80) !important;
+  box-shadow: 0 8px 24px rgba(7, 63, 134, 0.07) !important;
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+}
+
+/* VIN form glass panel */
+.home-page-hero .home-hero__form {
+  border: 1px solid rgba(255, 255, 255, 0.96) !important;
+  border-radius: 18px !important;
+  background: rgba(255, 255, 255, 0.84) !important;
+  box-shadow: 0 14px 34px rgba(7, 63, 134, 0.12) !important;
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+}
+
+/* VIN input visual refinement */
+.home-page-hero .home-hero__form input.input {
+  border: 1px solid #D5E3F2 !important;
+  border-radius: 10px !important;
+  background: #FFFFFF !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.home-page-hero .home-hero__form input.input:focus {
+  border-color: #1685F8 !important;
+  box-shadow: 0 0 0 3px rgba(22, 133, 248, 0.12) !important;
+  outline: none;
+}
+
+/* Primary VIN CTA */
+.home-page-hero .home-hero__form form button[type="submit"] {
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 11px !important;
+  background: linear-gradient(135deg, #1685F8 0%, #0756B9 100%) !important;
+  box-shadow: 0 7px 18px rgba(8, 105, 210, 0.23) !important;
+  font-weight: 800 !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.home-page-hero .home-hero__form form button[type="submit"]:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 23px rgba(8, 105, 210, 0.30) !important;
+  filter: brightness(1.04);
+}
+
+.home-page-hero .home-hero__form form button[type="submit"]:focus-visible {
+  outline: 3px solid rgba(22, 133, 248, 0.32);
+  outline-offset: 3px;
+}
+
+/* Trust badges */
+.home-page-hero .home-hero__trust > div > span {
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 5px 16px rgba(7, 63, 134, 0.06);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Footer CTA button in the homepage closing section */
+.genevin-testimonials__cta-button {
+  border-radius: 13px !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
+  font-weight: 800 !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.genevin-testimonials__cta-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.22);
+}
+
+@media (max-width: 640px) {
+  .home-page-hero::before {
+    filter: blur(6px) saturate(112%);
+    background-position: center;
+  }
+
+  .home-page-hero .home-hero__form {
+    border-radius: 15px !important;
+  }
+
+  .home-page-hero .home-hero__form form button[type="submit"] {
+    min-height: 52px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-page-hero .home-hero__form form button[type="submit"],
+  .genevin-testimonials__cta-button {
+    transition: none;
+  }
+}
+
+/* END GENEVIN HOMEPAGE CTA VISUAL POLISH */
+/* GENEVIN MARKET COMPARISON TABLE */
+
+.pricing-page-hero {
+  display: block;
+  min-height: auto;
+  padding: clamp(42px, 5vw, 68px) 0;
+}
+
+.pricing-page-hero > .container-x {
+  display: block;
+}
+
+.market-comparison {
+  width: 100%;
+  max-width: 1180px;
+  margin: clamp(55px, 7vw, 88px) auto 0;
+}
+
+.market-comparison__heading {
+  margin-bottom: 38px;
+  text-align: center;
+}
+
+.market-comparison__heading h2 {
+  color: var(--ink);
+  font-size: clamp(30px, 3.5vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+
+.market-comparison__heading h2 span {
+  color: var(--accent);
+}
+
+.market-comparison__heading p {
+  margin: 12px 0 0;
+  color: var(--body);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.market-comparison__scroll {
+  width: 100%;
+  overflow-x: auto;
+  padding: 0 2px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: #9bb9dc #eaf1fa;
+}
+
+.market-comparison__table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: separate;
+  border-spacing: 0 9px;
+  table-layout: fixed;
+}
+
+.market-comparison__table th,
+.market-comparison__table td {
+  width: 17%;
+  padding: 16px 12px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.market-comparison__table thead th {
+  padding-top: 0;
+  padding-bottom: 13px;
+  color: #6b83a5;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.market-comparison__table thead th:first-child,
+.market-comparison__table tbody th {
+  width: 32%;
+  text-align: left;
+}
+
+.market-comparison__table thead .market-comparison__brand {
+  color: var(--accent);
+}
+
+.market-comparison__table tbody th,
+.market-comparison__table tbody td {
+  background: #f1f5fa;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.market-comparison__table tbody th {
+  padding-left: 22px;
+  border-radius: 18px 0 0 18px;
+  font-weight: 700;
+}
+
+.market-comparison__table tbody td:last-child {
+  border-radius: 0 18px 18px 0;
+}
+
+.market-comparison__table tbody td {
+  font-weight: 500;
+}
+
+.market-comparison__table tbody .market-comparison__genevin {
+  color: var(--navy);
+  font-weight: 800;
+}
+
+.comparison-price {
+  color: #7890b2;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.market-comparison__genevin .comparison-price {
+  color: #079b70;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.comparison-check,
+.comparison-cross {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.comparison-check {
+  border: 1px solid #43cda1;
+  color: #10b981;
+}
+
+.market-comparison__genevin .comparison-check {
+  width: 25px;
+  height: 25px;
+  border: 2px solid #05b981;
+  background: #e0fff3;
+  color: #059669;
+  box-shadow: 0 2px 7px rgba(5, 185, 129, 0.16);
+}
+
+.comparison-cross {
+  border: 1px solid #f3a0aa;
+  color: #ef5264;
+}
+
+.market-comparison__note {
+  margin: 14px 4px 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .pricing-page-hero {
+    padding: 38px 0 48px;
+  }
+
+  .market-comparison {
+    margin-top: 48px;
+  }
+
+  .market-comparison__heading {
+    margin-bottom: 25px;
+  }
+
+  .market-comparison__heading p {
+    font-size: 13px;
+  }
+
+  .market-comparison__table th,
+  .market-comparison__table td {
+    padding: 14px 10px;
+  }
+
+  .market-comparison__table tbody th {
+    padding-left: 15px;
+  }
+}
+
+/* END GENEVIN MARKET COMPARISON TABLE */
+
+
+/* DOWNLOAD REPORT HERO */
+.download-report-hero {
+  min-height: calc(100svh - 94px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+}
+/* END DOWNLOAD REPORT HERO */
+
+
+/* DOWNLOAD REPORT HERO IMAGE REDESIGN */
+.download-report-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: 520px;
+  padding: 64px 0;
+  background: linear-gradient(120deg, #eef6ff 0%, #f8fbff 52%, #e5f1ff 100%);
+}
+
+.download-report-hero-inner {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  align-items: center;
+  gap: 48px;
+}
+
+.download-report-hero-copy {
+  position: relative;
+  z-index: 1;
+}
+
+.download-report-eyebrow {
+  display: inline-flex;
+  padding: 9px 15px;
+  border: 1px solid #c8def7;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #087df3;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.download-report-hero-copy h1 {
+  margin-top: 22px;
+  color: #073f86;
+  font-size: clamp(38px, 4.3vw, 58px);
+  font-weight: 850;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.download-report-hero-copy h1 span {
+  color: #168ce0;
+}
+
+.download-report-hero-copy > p {
+  max-width: 480px;
+  margin-top: 20px;
+  color: #526b8a;
+  font-size: 17px;
+  line-height: 1.75;
+}
+
+.download-report-benefits {
+  display: grid;
+  gap: 13px;
+  margin-top: 28px;
+  color: #173b68;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.download-report-benefits span {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.download-report-benefits strong {
+  display: inline-flex;
+  width: 23px;
+  height: 23px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #d9f5e5;
+  color: #15934b;
+  font-size: 14px;
+}
+
+.download-report-hero-visual {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 24px 60px rgba(7, 63, 134, 0.16);
+}
+
+.download-report-hero-visual img {
+  display: block;
+  width: 100%;
+  height: 360px;
+  object-fit: cover;
+  object-position: center;
+}
+
+@media (max-width: 900px) {
+  .download-report-hero {
+    min-height: auto;
+    padding: 52px 0;
+  }
+
+  .download-report-hero-inner {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .download-report-hero-copy {
+    text-align: center;
+  }
+
+  .download-report-hero-copy > p {
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  .download-report-benefits {
+    width: fit-content;
+    margin-right: auto;
+    margin-left: auto;
+    text-align: left;
+  }
+
+  .download-report-hero-visual img {
+    height: auto;
+    max-height: 420px;
+    object-fit: cover;
+  }
+}
+
+@media (max-width: 640px) {
+  .download-report-hero {
+    padding: 42px 0;
+  }
+
+  .download-report-hero-copy h1 {
+    font-size: 38px;
+  }
+
+  .download-report-hero-copy > p {
+    font-size: 15px;
+  }
+
+  .download-report-hero-visual {
+    border-radius: 16px;
+  }
+}
+/* END DOWNLOAD REPORT HERO IMAGE REDESIGN */
+
+/* GENEVIN PRICING COMPARISON - COMPACT VIEW */
+.pricing-page-hero {
+  padding-top: 24px !important;
+}
+
+.market-comparison {
+  margin-top: 12px !important;
+}
+
+.market-comparison__heading {
+  margin-bottom: 18px !important;
+}
+
+.market-comparison__heading h2 {
+  line-height: 1.1;
+}
+
+.market-comparison__heading p {
+  margin-top: 8px !important;
+}
+
+.market-comparison__table {
+  border-spacing: 0 5px !important;
+}
+
+.market-comparison__table th,
+.market-comparison__table td {
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
+}
+
+.market-comparison__note {
+  margin-top: 8px !important;
+}
+
+@media (max-width: 768px) {
+  .pricing-page-hero {
+    padding-top: 18px !important;
+  }
+
+  .market-comparison {
+    margin-top: 8px !important;
+  }
+
+  .market-comparison__heading {
+    margin-bottom: 14px !important;
+  }
+}
+/* END GENEVIN PRICING COMPARISON - COMPACT VIEW */
+
+/* GENEVIN PRICING PAGE LAYOUT REFINEMENT */
+.pricing-page-hero {
+  display: block !important;
+  min-height: auto !important;
+  height: auto !important;
+  padding: 48px 0 64px !important;
+  overflow: visible !important;
+}
+
+.pricing-page-hero > .container-x {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  gap: 64px !important;
+}
+
+.pricing-page-hero .market-comparison {
+  order: 1;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto !important;
+}
+
+.pricing-page-hero .home-pricing-heading {
+  order: 2;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.pricing-page-hero .home-pricing-card-wrap {
+  order: 3;
+  width: 100%;
+  max-width: 1180px;
+  margin: 28px auto 0 !important;
+}
+
+@media (max-width: 640px) {
+  .pricing-page-hero {
+    padding: 32px 0 44px !important;
+  }
+
+  .pricing-page-hero > .container-x {
+    gap: 42px !important;
+  }
+
+  .pricing-page-hero .market-comparison {
+    margin: 0 auto !important;
+  }
+
+  .pricing-page-hero .home-pricing-card-wrap {
+    margin-top: 22px !important;
+  }
+}
+/* END GENEVIN PRICING PAGE LAYOUT REFINEMENT */
+
+
+/* GENEVIN PRICING COMPARISON - FULL WIDTH */
+.pricing-page-hero > .container-x {
+  max-width: none !important;
+  width: 100% !important;
+  padding-left: clamp(16px, 3vw, 48px) !important;
+  padding-right: clamp(16px, 3vw, 48px) !important;
+  box-sizing: border-box !important;
+}
+
+.pricing-page-hero .market-comparison {
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box !important;
+}
+
+.pricing-page-hero .market-comparison table {
+  width: 100% !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+}
+/* END PRICING COMPARISON - FULL WIDTH */
+
+
+/* PRICING COMPARISON - FULL SCREEN SECTION */
+.pricing-page-hero {
+  min-height: calc(100svh - 94px) !important;
+  height: auto !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+  padding-bottom: 48px !important;
+}
+/* END PRICING COMPARISON - FULL SCREEN SECTION */
+
+
+/* MARKET COMPARISON - ONE FULL SCREEN */
+.pricing-page-hero .market-comparison {
+  min-height: calc(100svh - 94px) !important;
+  height: calc(100svh - 94px) !important;
+  width: 100% !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  margin: 0 auto !important;
+  padding: 24px 0 36px !important;
+}
+
+.pricing-page-hero > .container-x {
+  gap: 0 !important;
+}
+
+@media (max-width: 640px) {
+  .pricing-page-hero .market-comparison {
+    min-height: calc(100svh - 72px) !important;
+    height: auto !important;
+    padding: 24px 0 !important;
+  }
+}
+/* END MARKET COMPARISON - ONE FULL SCREEN */
+
+
+/* GENEVIN - MARKET COMPARISON FULL VIEWPORT */
+.market-comparison-section {
+  min-height: calc(100svh - 94px) !important;
+  height: calc(100svh - 94px) !important;
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+  padding: 24px 0 !important;
+  overflow: visible !important;
+}
+
+.market-comparison-section > .container-x {
+  width: 100% !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+  padding-left: clamp(16px, 3vw, 48px) !important;
+  padding-right: clamp(16px, 3vw, 48px) !important;
+}
+
+.market-comparison-section .market-comparison {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 auto !important;
+  box-sizing: border-box !important;
+}
+/* END MARKET COMPARISON FULL VIEWPORT */
+
+
+/* GENEVIN CONTACT HERO - FULL VIEWPORT */
+.contact-hero {
+  min-height: calc(100svh - 94px);
+  height: calc(100svh - 94px);
+  width: 100%;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: #f1f6fd;
+}
+
+.contact-hero__inner {
+  width: 100%;
+  max-width: 1440px;
+  min-height: inherit;
+  margin: 0 auto;
+  padding: 0 clamp(24px, 6vw, 88px);
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  align-items: center;
+  gap: clamp(30px, 5vw, 72px);
+  box-sizing: border-box;
+}
+
+.contact-hero__content {
+  padding: 40px 0;
+}
+
+.contact-hero__eyebrow {
+  display: inline-block;
+  margin-bottom: 20px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.contact-hero__content h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(42px, 5vw, 64px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.contact-hero__content p {
+  max-width: 460px;
+  margin-top: 22px;
+  color: var(--body);
+  font-size: clamp(16px, 1.5vw, 20px);
+  line-height: 1.7;
+}
+
+.contact-hero__image {
+  width: 100%;
+  height: min(68svh, 620px);
+  min-height: 380px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #e5edf7;
+  box-shadow: 0 18px 50px rgba(15, 45, 85, 0.12);
+}
+
+.contact-hero__image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+@media (max-width: 768px) {
+  .contact-hero {
+    height: auto;
+    min-height: calc(100svh - 72px);
+  }
+
+  .contact-hero__inner {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 48px 22px 32px;
+  }
+
+  .contact-hero__content {
+    padding: 0;
+  }
+
+  .contact-hero__image {
+    height: 42svh;
+    min-height: 260px;
+  }
+}
+/* END GENEVIN CONTACT HERO - FULL VIEWPORT */
+
+
+/* GENEVIN CONTACT HERO - FULL VIEWPORT */
+.contact-hero {
+  min-height: calc(100svh - 94px);
+  height: calc(100svh - 94px);
+  width: 100%;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: #f1f6fd;
+}
+
+.contact-hero__inner {
+  width: 100%;
+  max-width: 1440px;
+  min-height: inherit;
+  margin: 0 auto;
+  padding: 0 clamp(24px, 6vw, 88px);
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  align-items: center;
+  gap: clamp(30px, 5vw, 72px);
+  box-sizing: border-box;
+}
+
+.contact-hero__content {
+  padding: 40px 0;
+}
+
+.contact-hero__eyebrow {
+  display: inline-block;
+  margin-bottom: 20px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.contact-hero__content h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(42px, 5vw, 64px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.contact-hero__content p {
+  max-width: 460px;
+  margin-top: 22px;
+  color: var(--body);
+  font-size: clamp(16px, 1.5vw, 20px);
+  line-height: 1.7;
+}
+
+.contact-hero__image {
+  width: 100%;
+  height: min(68svh, 620px);
+  min-height: 380px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #e5edf7;
+  box-shadow: 0 18px 50px rgba(15, 45, 85, 0.12);
+}
+
+.contact-hero__image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+@media (max-width: 768px) {
+  .contact-hero {
+    height: auto;
+    min-height: calc(100svh - 72px);
+  }
+
+  .contact-hero__inner {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 48px 22px 32px;
+  }
+
+  .contact-hero__content {
+    padding: 0;
+  }
+
+  .contact-hero__image {
+    height: 42svh;
+    min-height: 260px;
+  }
+}
+/* END GENEVIN CONTACT HERO - FULL VIEWPORT */
+
+
+/* GENEVIN CONTACT - GOOGLE MAP */
+.contact-hero__map {
+  position: relative;
+  overflow: hidden;
+}
+
+.contact-hero__map iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 380px;
+  border: 0;
+}
+/* END GENEVIN CONTACT - GOOGLE MAP */
+

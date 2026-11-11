@@ -1,0 +1,191 @@
+import { env as workerEnv } from 'cloudflare:workers'
+import {
+  getManualOrder,
+  getOrder,
+  listAllManualOrders,
+  listAllOrders,
+  listAllReportActivities,
+  listRecentManualOrders,
+  listRecentOrders,
+  listRecentReportActivities,
+  loadReportFile,
+} from './db.server'
+import { createIndividualEvidencePdf, createTransactionRecapPdf } from './tracking-pdf.server'
+
+function env() {
+  return workerEnv as any
+}
+
+function json(data: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  })
+}
+
+function constantTimeEqual(input: unknown, expected: string): boolean {
+  if (typeof input !== 'string') return false
+  const left = new TextEncoder().encode(input)
+  const right = new TextEncoder().encode(expected)
+  if (left.length !== right.length) return false
+
+  let difference = 0
+  for (let i = 0; i < left.length; i++) difference |= left[i] ^ right[i]
+  return difference === 0
+}
+
+function pdfResponse(bytes: Uint8Array, filename: string) {
+  const body = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+  return new Response(body, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  })
+}
+
+function safeFilename(value: string) {
+  return value.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 100) || 'record'
+}
+
+async function loadReportFiles(reportIds: string[]) {
+  const result: Record<string, string | null> = {}
+  const uniqueIds = [...new Set(reportIds.filter(Boolean))]
+  for (let index = 0; index < uniqueIds.length; index += 8) {
+    const batch = uniqueIds.slice(index, index + 8)
+    const files = await Promise.all(batch.map(async (id) => [id, await loadReportFile(id)] as const))
+    for (const [id, html] of files) result[id] = html
+  }
+  return result
+}
+
+export async function handleTrackingRequest(request: Request): Promise<Response> {
+  if (request.method !== 'POST') {
+    return json({ ok: false, message: 'This request method is not allowed.' }, 405)
+  }
+
+  const requestOrigin = new URL(request.url).origin
+  if (
+    request.headers.get('origin') !== requestOrigin
+    || !request.headers.get('content-type')?.toLowerCase().startsWith('application/json')
+  ) {
+    return json({ ok: false, message: 'Request not permitted.' }, 403)
+  }
+
+  const contentLength = Number(request.headers.get('content-length') ?? 0)
+  if (contentLength > 8192) {
+    return json({ ok: false, message: 'The request is too large.' }, 413)
+  }
+
+  let body: any
+  try {
+    const raw = await request.text()
+    if (new TextEncoder().encode(raw).length > 8192) {
+      return json({ ok: false, message: 'The request is too large.' }, 413)
+    }
+    body = JSON.parse(raw)
+  } catch {
+    return json({ ok: false, message: 'Invalid JSON request.' }, 400)
+  }
+
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return json({ ok: false, message: 'Invalid request body.' }, 400)
+  }
+
+  const expectedSecret = env().MANUAL_REPORT_ADMIN_SECRET as string | undefined
+  if (!expectedSecret || expectedSecret.length < 32) {
+    return json({ ok: false, message: 'Admin access is not configured.' }, 503)
+  }
+
+  if (!constantTimeEqual(body.adminSecret, expectedSecret)) {
+    return json({ ok: false, message: 'Invalid admin code.' }, 403)
+  }
+
+  try {
+    const action = typeof body.action === 'string' ? body.action : ''
+
+    if (action === 'individual-whop-pdf') {
+      const paymentId = typeof body.paymentId === 'string' ? body.paymentId.trim() : ''
+      if (!paymentId || paymentId.length > 256) return json({ ok: false, message: 'A valid payment ID is required.' }, 400)
+      const [found, activities] = await Promise.all([getOrder(paymentId), listAllReportActivities()])
+      if (!found) return json({ ok: false, message: 'Whop order not found.' }, 404)
+      const order = found.order
+      const matchingActivities = activities.filter((item) =>
+        item.paymentId === order.paymentId || (!item.paymentId && !!order.reportId && item.reportId === order.reportId),
+      )
+      const reportHtml = order.reportId ? await loadReportFile(order.reportId) : null
+      const generatedAt = new Date().toISOString()
+      const pdf = await createIndividualEvidencePdf({
+        kind: 'whop', order, activities: matchingActivities, reportHtml, generatedAt,
+      })
+      return pdfResponse(pdf, `GeneVin-Whop-Evidence-${safeFilename(paymentId)}.pdf`)
+    }
+
+    if (action === 'individual-manual-pdf') {
+      const vin = typeof body.vin === 'string' ? body.vin.trim() : ''
+      if (!vin || vin.length > 64 || /[\u0000-\u001f]/.test(vin)) {
+        return json({ ok: false, message: 'A valid VIN is required.' }, 400)
+      }
+      const found = await getManualOrder(vin)
+      if (!found) return json({ ok: false, message: 'Manual report record not found.' }, 404)
+      const order = found.order
+      const activities = order.reportId
+        ? (await listAllReportActivities()).filter((item) => item.reportId === order.reportId)
+        : []
+      const reportHtml = order.reportId ? await loadReportFile(order.reportId) : null
+      const generatedAt = new Date().toISOString()
+      const pdf = await createIndividualEvidencePdf({
+        kind: 'manual', manualOrder: order, activities, reportHtml, generatedAt,
+      })
+      return pdfResponse(pdf, `GeneVin-Manual-Report-Evidence-${safeFilename(vin)}.pdf`)
+    }
+
+    if (action === 'full-transaction-recap-pdf') {
+      const [orders, manualOrders, activities] = await Promise.all([
+        listAllOrders(),
+        listAllManualOrders(),
+        listAllReportActivities(),
+      ])
+      const reportIds = [
+        ...orders.map((order) => order.reportId),
+        ...manualOrders.map((order) => order.reportId),
+      ].filter((id): id is string => !!id)
+      const reportHtmlById = await loadReportFiles(reportIds)
+      const generatedAt = new Date().toISOString()
+      const pdf = await createTransactionRecapPdf({
+        orders, manualOrders, activities, reportHtmlById, generatedAt,
+      })
+      return pdfResponse(pdf, `GeneVin-Full-Transaction-Recap-${generatedAt.slice(0, 10)}.pdf`)
+    }
+
+    if (action) return json({ ok: false, message: 'Unsupported tracking export action.' }, 400)
+
+    const [orders, manualOrders, activities] = await Promise.all([
+      listRecentOrders(50),
+      listRecentManualOrders(50),
+      listRecentReportActivities(250),
+    ])
+
+    return json({
+      ok: true,
+      orders,
+      manualOrders,
+      activities,
+      generatedAt: new Date().toISOString(),
+    })
+  } catch (error) {
+    console.error(
+      '[admin-tracking] Database read failed:',
+      error instanceof Error ? error.message : 'Unknown error',
+    )
+    return json({ ok: false, message: 'Tracking data is temporarily unavailable.' }, 503)
+  }
+}
+

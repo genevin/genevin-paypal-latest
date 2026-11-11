@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://genevin.com/sitemap.xml

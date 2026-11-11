@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1600"
+     height="110"
+     viewBox="0 0 1600 110"
+     preserveAspectRatio="none">
+
+  <path
+    d="M0 0
+       C260 26 500 76 800 76
+       C1100 76 1340 26 1600 0
+       L1600 110
+       L0 110 Z"
+    fill="#0B2F63"/>
+
+</svg>

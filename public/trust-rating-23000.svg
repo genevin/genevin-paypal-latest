@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="500"
+     height="48"
+     viewBox="0 0 500 48"
+     role="img"
+     aria-labelledby="rating-title">
+  <title id="rating-title">Trusted by 23,000+ car buyers. Excellent rating.</title>
+
+  <rect x="0" y="7" width="254" height="34"
+        rx="17" fill="#E5EDFF"/>
+
+  <circle cx="17" cy="24" r="3.2" fill="#397BFF"/>
+
+  <text x="30" y="28"
+        font-family="Arial, Helvetica, sans-serif"
+        font-size="10.8"
+        font-weight="600"
+        letter-spacing="0.65"
+        fill="#174B9E">
+    TRUSTED BY 23,000+ CAR BUYERS
+  </text>
+
+  <text x="264" y="29"
+        font-family="Arial, Helvetica, sans-serif"
+        font-size="16"
+        font-weight="500"
+        fill="#111827">
+    Excellent
+  </text>
+
+  <g fill="#00B67A">
+    <rect x="335" y="11" width="26" height="26"/>
+    <rect x="363" y="11" width="26" height="26"/>
+    <rect x="391" y="11" width="26" height="26"/>
+    <rect x="419" y="11" width="26" height="26"/>
+  </g>
+
+  <rect x="447" y="11" width="26" height="26" fill="#D5D8DC"/>
+  <rect x="447" y="11" width="13" height="26" fill="#00B67A"/>
+
+  <g fill="#FFFFFF">
+    <path d="M348 15 L351 21 L358 22 L353 27 L354 34 L348 31 L342 34 L343 27 L338 22 L345 21 Z"/>
+    <path d="M376 15 L379 21 L386 22 L381 27 L382 34 L376 31 L370 34 L371 27 L366 22 L373 21 Z"/>
+    <path d="M404 15 L407 21 L414 22 L409 27 L410 34 L404 31 L398 34 L399 27 L394 22 L401 21 Z"/>
+    <path d="M432 15 L435 21 L442 22 L437 27 L438 34 L432 31 L426 34 L427 27 L422 22 L429 21 Z"/>
+    <path d="M460 15 L463 21 L470 22 L465 27 L466 34 L460 31 L454 34 L455 27 L450 22 L457 21 Z"/>
+  </g>
+</svg>
