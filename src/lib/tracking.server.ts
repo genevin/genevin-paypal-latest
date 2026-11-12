@@ -2,13 +2,17 @@ import { env as workerEnv } from 'cloudflare:workers'
 import {
   getManualOrder,
   getOrder,
+  getPaypalOrder,
   listAllManualOrders,
   listAllOrders,
+  listAllPaypalOrders,
+  listAllPaypalReportActivities,
   listAllReportActivities,
   listRecentManualOrders,
   listRecentOrders,
+  listRecentPaypalOrders,
+  listRecentPaypalReportActivities,
   listRecentReportActivities,
-  loadReportFile,
 } from './db.server'
 import { createIndividualEvidencePdf, createTransactionRecapPdf } from './tracking-pdf.server'
 
@@ -55,16 +59,6 @@ function safeFilename(value: string) {
   return value.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 100) || 'record'
 }
 
-async function loadReportFiles(reportIds: string[]) {
-  const result: Record<string, string | null> = {}
-  const uniqueIds = [...new Set(reportIds.filter(Boolean))]
-  for (let index = 0; index < uniqueIds.length; index += 8) {
-    const batch = uniqueIds.slice(index, index + 8)
-    const files = await Promise.all(batch.map(async (id) => [id, await loadReportFile(id)] as const))
-    for (const [id, html] of files) result[id] = html
-  }
-  return result
-}
 
 export async function handleTrackingRequest(request: Request): Promise<Response> {
   if (request.method !== 'POST') {
@@ -120,12 +114,27 @@ export async function handleTrackingRequest(request: Request): Promise<Response>
       const matchingActivities = activities.filter((item) =>
         item.paymentId === order.paymentId || (!item.paymentId && !!order.reportId && item.reportId === order.reportId),
       )
-      const reportHtml = order.reportId ? await loadReportFile(order.reportId) : null
       const generatedAt = new Date().toISOString()
       const pdf = await createIndividualEvidencePdf({
-        kind: 'whop', order, activities: matchingActivities, reportHtml, generatedAt,
+        kind: 'whop', order, activities: matchingActivities, generatedAt,
       })
       return pdfResponse(pdf, `GeneVin-Whop-Evidence-${safeFilename(paymentId)}.pdf`)
+    }
+
+    if (action === 'individual-paypal-pdf') {
+      const paymentId = typeof body.paymentId === 'string' ? body.paymentId.trim() : ''
+      if (!paymentId || paymentId.length > 256) return json({ ok: false, message: 'A valid payment ID is required.' }, 400)
+      const [found, activities] = await Promise.all([getPaypalOrder(paymentId), listAllPaypalReportActivities()])
+      if (!found) return json({ ok: false, message: 'PayPal order not found.' }, 404)
+      const order = found.order
+      const matchingActivities = activities.filter((item) =>
+        item.paymentId === order.paymentId || (!item.paymentId && !!order.reportId && item.reportId === order.reportId),
+      )
+      const generatedAt = new Date().toISOString()
+      const pdf = await createIndividualEvidencePdf({
+        kind: 'paypal', order, activities: matchingActivities, generatedAt,
+      })
+      return pdfResponse(pdf, `GeneVin-PayPal-Evidence-${safeFilename(paymentId)}.pdf`)
     }
 
     if (action === 'individual-manual-pdf') {
@@ -139,45 +148,45 @@ export async function handleTrackingRequest(request: Request): Promise<Response>
       const activities = order.reportId
         ? (await listAllReportActivities()).filter((item) => item.reportId === order.reportId)
         : []
-      const reportHtml = order.reportId ? await loadReportFile(order.reportId) : null
       const generatedAt = new Date().toISOString()
       const pdf = await createIndividualEvidencePdf({
-        kind: 'manual', manualOrder: order, activities, reportHtml, generatedAt,
+        kind: 'manual', manualOrder: order, activities, generatedAt,
       })
       return pdfResponse(pdf, `GeneVin-Manual-Report-Evidence-${safeFilename(vin)}.pdf`)
     }
 
     if (action === 'full-transaction-recap-pdf') {
-      const [orders, manualOrders, activities] = await Promise.all([
+      const [orders, paypalOrders, manualOrders, activities, paypalActivities] = await Promise.all([
         listAllOrders(),
+        listAllPaypalOrders(),
         listAllManualOrders(),
         listAllReportActivities(),
+        listAllPaypalReportActivities(),
       ])
-      const reportIds = [
-        ...orders.map((order) => order.reportId),
-        ...manualOrders.map((order) => order.reportId),
-      ].filter((id): id is string => !!id)
-      const reportHtmlById = await loadReportFiles(reportIds)
+      const allActivities = [...activities, ...paypalActivities]
       const generatedAt = new Date().toISOString()
       const pdf = await createTransactionRecapPdf({
-        orders, manualOrders, activities, reportHtmlById, generatedAt,
+        orders, paypalOrders, manualOrders, activities: allActivities, generatedAt,
       })
       return pdfResponse(pdf, `GeneVin-Full-Transaction-Recap-${generatedAt.slice(0, 10)}.pdf`)
     }
 
     if (action) return json({ ok: false, message: 'Unsupported tracking export action.' }, 400)
 
-    const [orders, manualOrders, activities] = await Promise.all([
+    const [orders, paypalOrders, manualOrders, activities, paypalActivities] = await Promise.all([
       listRecentOrders(50),
+      listRecentPaypalOrders(50),
       listRecentManualOrders(50),
       listRecentReportActivities(250),
+      listRecentPaypalReportActivities(250),
     ])
 
     return json({
       ok: true,
       orders,
+      paypalOrders,
       manualOrders,
-      activities,
+      activities: [...activities, ...paypalActivities],
       generatedAt: new Date().toISOString(),
     })
   } catch (error) {

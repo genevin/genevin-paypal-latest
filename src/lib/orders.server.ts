@@ -1,6 +1,6 @@
-import { WhopClient } from '@whop/sdk'
+﻿﻿import { WhopClient } from '@whop/sdk'
 import { env as workerEnv } from 'cloudflare:workers'
-import { claimPaypalEmailRetry, claimPaypalOrder, createOrder, createPaypalOrder, findCompletedOrder, getOrder, getPaypalOrder, loadReportFile, recordPaypalReportActivity, recordReportActivity, saveReportFile, updateOrder, updatePaypalOrder, updatePaypalOrderIfClaimed, updatePaypalOrderIfEmailClaimed, type Order } from './db.server'
+import { createPaypalCheckoutRequest, getPaypalCheckoutRequest, claimPaypalCheckoutRequest, completePaypalCheckoutRequest, claimPaypalEmailRetry, claimPaypalOrder, createOrder, createPaypalOrder, findCompletedOrder, findCompletedPaypalOrder, getOrder, getPaypalOrder, loadReportFile, recordPaypalReportActivity, recordReportActivity, saveReportFile, updateOrder, updatePaypalOrder, updatePaypalOrderIfClaimed, updatePaypalOrderIfEmailClaimed, type Order } from './db.server'
 import { fetchReportHtml, parseVin } from './provider.server'
 
 const SUPPORT_EMAIL = 'admin@genevin.com'
@@ -44,6 +44,7 @@ async function paypalAccessToken(): Promise<string> {
       'Content-Type': 'application/x-www-form-urlencoded',
     },
     body: 'grant_type=client_credentials',
+    signal: AbortSignal.timeout(30_000),
   })
 
   const result: any = await response.json().catch(() => null)
@@ -60,6 +61,7 @@ async function paypalApiRequest(path: string, options: RequestInit = {}): Promis
   const accessToken = await paypalAccessToken()
   const response = await fetch(`${paypalBaseUrl()}${path}`, {
     ...options,
+    signal: options.signal ?? AbortSignal.timeout(30_000),
     headers: {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
@@ -122,12 +124,22 @@ export async function verifyPaypalWebhookSignature(
 
   return result?.verification_status === 'SUCCESS'
 }
-/** Creates a PayPal Checkout Order. Payment is not considered complete at this stage. */
+async function paypalCheckoutPayloadHash(payload: unknown): Promise<string> {
+  const bytes = new TextEncoder().encode(JSON.stringify(payload))
+  const digest = await crypto.subtle.digest('SHA-256', bytes)
+
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
+}
+
+/** Creates or reuses a PayPal Checkout Order using a persistent idempotency record. */
 export async function createPaypalCheckoutOrder(
   rawVin: string,
   vehicle: string,
   origin: string,
   requestId: string,
+  customer?: { firstName: string; lastName: string; email: string; phone: string },
 ): Promise<{ id: string; approvalUrl: string }> {
   const vin = parseVin(rawVin)
   const merchantId = String(env().PAYPAL_MERCHANT_ID ?? '').trim()
@@ -136,13 +148,107 @@ export async function createPaypalCheckoutOrder(
     throw new Error('PAYPAL_MERCHANT_ID is not configured')
   }
 
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+    throw new Error('Invalid checkout request ID.')
+  }
+
+  const payloadHash = await paypalCheckoutPayloadHash({
+    vin,
+    vehicle,
+    origin,
+    customer: customer ? {
+      firstName: customer.firstName.trim(),
+      lastName: customer.lastName.trim(),
+      email: customer.email.trim().toLowerCase(),
+      phone: customer.phone.trim(),
+    } : null,
+  })
+
+  let current = await getPaypalCheckoutRequest(requestId)
+
+  if (!current) {
+    const now = new Date().toISOString()
+
+    await createPaypalCheckoutRequest({
+      requestId,
+      payloadHash,
+      status: 'creating',
+      paypalOrderId: null,
+      approvalUrl: null,
+      createdAt: now,
+      updatedAt: now,
+      lockToken: null,
+      leaseExpiresAt: null,
+    })
+
+    current = await getPaypalCheckoutRequest(requestId)
+  }
+
+  if (!current) {
+    throw new Error('Could not initialize the checkout request.')
+  }
+
+  if (current.request.payloadHash !== payloadHash) {
+    throw new Error('This checkout request ID has already been used with different order details.')
+  }
+
+  // PayPal's default request-idempotency window is limited. Do not automatically
+  // recreate an ambiguous order after a conservative five-hour safety window.
+  if (current.request.status === 'creating') {
+    const createdAtMs = Date.parse(current.request.createdAt)
+    const maxAutomaticRetryAgeMs = 5 * 60 * 60 * 1000
+
+    if (
+      !Number.isFinite(createdAtMs) ||
+      Date.now() - createdAtMs >= maxAutomaticRetryAgeMs
+    ) {
+      throw new Error('This checkout request is too old to retry automatically. Please contact GeneVin support before starting another payment.')
+    }
+  }
+
+  if (
+    current.request.status === 'created' &&
+    current.request.paypalOrderId &&
+    current.request.approvalUrl
+  ) {
+    return {
+      id: current.request.paypalOrderId,
+      approvalUrl: current.request.approvalUrl,
+    }
+  }
+
+  const lockToken = crypto.randomUUID()
+  const claimed = await claimPaypalCheckoutRequest(requestId, lockToken)
+
+  if (!claimed) {
+    const latest = await getPaypalCheckoutRequest(requestId)
+
+    if (
+      latest?.request.status === 'created' &&
+      latest.request.paypalOrderId &&
+      latest.request.approvalUrl
+    ) {
+      return {
+        id: latest.request.paypalOrderId,
+        approvalUrl: latest.request.approvalUrl,
+      }
+    }
+
+    throw new Error('Checkout is already being processed. Please retry with the same request ID.')
+  }
+
   const result = await paypalApiRequest('/v2/checkout/orders', {
     method: 'POST',
+    signal: AbortSignal.timeout(60_000),
     headers: {
       'PayPal-Request-Id': requestId,
     },
     body: JSON.stringify({
       intent: 'CAPTURE',
+      payer: customer ? {
+        name: { given_name: customer.firstName, surname: customer.lastName },
+        email_address: customer.email,
+      } : undefined,
       purchase_units: [
         {
           reference_id: 'genevin-report',
@@ -162,7 +268,7 @@ export async function createPaypalCheckoutOrder(
         user_action: 'PAY_NOW',
         shipping_preference: 'NO_SHIPPING',
         return_url: `${origin}/order-complete`,
-        cancel_url: `${origin}/?payment=cancelled`,
+        cancel_url: `${origin}/payment?vin=${encodeURIComponent(vin)}&payment=cancelled`,
       },
     }),
   })
@@ -175,12 +281,35 @@ export async function createPaypalCheckoutOrder(
     throw new Error('PayPal did not return a valid approval URL.')
   }
 
+  const saved = await completePaypalCheckoutRequest(
+    requestId,
+    lockToken,
+    result.id,
+    approvalUrl,
+  )
+
+  if (!saved) {
+    const latest = await getPaypalCheckoutRequest(requestId)
+
+    if (
+      latest?.request.status === 'created' &&
+      latest.request.paypalOrderId &&
+      latest.request.approvalUrl
+    ) {
+      return {
+        id: latest.request.paypalOrderId,
+        approvalUrl: latest.request.approvalUrl,
+      }
+    }
+
+    throw new Error('PayPal order may have been created, but checkout confirmation is pending. Please retry with the same request ID.')
+  }
+
   return {
     id: result.id,
     approvalUrl,
   }
-}
-// ---------- PayPal capture and payment verification ----------
+}// ---------- PayPal capture and payment verification ----------
 
 type VerifiedPaypalPayment = {
   orderId: string
@@ -327,6 +456,7 @@ async function sendEmail(opts: { to: string[]; cc?: string[]; subject: string; h
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(opts.idempotencyKey ? { 'Idempotency-Key': opts.idempotencyKey } : {}) },
     body: JSON.stringify({ from, to: opts.to, cc: opts.cc, reply_to: SUPPORT_EMAIL, subject: opts.subject, html: opts.html, attachments: opts.attachments }),
+    signal: AbortSignal.timeout(30_000),
   })
   if (!res.ok) throw new Error(`Email failed (${res.status})`)
   const result: any = await res.json().catch(() => null)
@@ -803,6 +933,11 @@ export async function fulfillPaypalPayment(orderId: string, origin: string): Pro
     claimed = await createPaypalOrder({
       paymentId,
       paypalCaptureId: payment.captureId,
+      amount: PAYPAL_PRICE,
+      currency: PAYPAL_CURRENCY,
+      paymentMethod: 'PayPal',
+      buyerName: payment.name,
+      vehicle: payment.vehicle,
       claimToken,
       vin: payment.vin,
       email: info.email,
@@ -827,6 +962,11 @@ export async function fulfillPaypalPayment(orderId: string, origin: string): Pro
     if (claimed) {
       claimed = await updatePaypalOrderIfClaimed(paymentId, claimToken, {
         paypalCaptureId: payment.captureId,
+        amount: PAYPAL_PRICE,
+        currency: PAYPAL_CURRENCY,
+        paymentMethod: 'PayPal',
+        buyerName: payment.name,
+        vehicle: payment.vehicle,
         email: info.email ?? existing.order.email,
       })
     }
@@ -1009,10 +1149,47 @@ export async function fulfillPaypalPayment(orderId: string, origin: string): Pro
 export async function resendByVinEmail(rawVin: string, email: string, origin: string): Promise<void> {
   const vin = parseVin(rawVin)
   const addr = email.trim().toLowerCase()
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(addr)) throw new Error('Please enter a valid email address.')
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(addr)) {
+    throw new Error('Please enter a valid email address.')
+  }
 
-  const order = await findCompletedOrder(vin, addr)
+  // Search both payment collections so PayPal and historical Whop buyers
+  // can recover their completed report through the same customer-facing page.
+  // Keep the two payment systems isolated: a temporary read failure in one
+  // collection must not block report recovery from the other collection.
+  const [paypalResult, whopResult] = await Promise.allSettled([
+    findCompletedPaypalOrder(vin, addr),
+    findCompletedOrder(vin, addr),
+  ])
+
+  const paypalOrder = paypalResult.status === 'fulfilled' ? paypalResult.value : null
+  const whopOrder = whopResult.status === 'fulfilled' ? whopResult.value : null
+
+  if (paypalResult.status === 'rejected' && whopResult.status === 'rejected') {
+    console.error('Report recovery lookup failed for both payment collections', {
+      paypal: paypalResult.reason instanceof Error ? paypalResult.reason.message : 'Unknown error',
+      whop: whopResult.reason instanceof Error ? whopResult.reason.message : 'Unknown error',
+    })
+    throw new Error('We could not look up your report right now. Please try again.')
+  }
+
+  if (paypalResult.status === 'rejected') {
+    console.error('PayPal report recovery lookup failed; continuing with Whop records')
+  }
+  if (whopResult.status === 'rejected') {
+    console.error('Whop report recovery lookup failed; continuing with PayPal records')
+  }
+
+  const isPaypal = Boolean(
+    paypalOrder &&
+    (!whopOrder || (paypalOrder.completedAt ?? '').localeCompare(whopOrder.completedAt ?? '') >= 0),
+  )
+  const order = isPaypal ? paypalOrder : whopOrder
+
   if (!order?.reportId) return
+
+  const updateOrderForPayment = isPaypal ? updatePaypalOrder : updateOrder
+  const recordActivityForPayment = isPaypal ? recordPaypalReportActivity : recordReportActivity
 
   let resendEmailId: string | null
   let emailSentAt: string
@@ -1032,7 +1209,7 @@ export async function resendByVinEmail(rawVin: string, email: string, origin: st
     console.error('Report resend email failed', order.paymentId, error)
 
     try {
-      await updateOrder(order.paymentId, {
+      await updateOrderForPayment(order.paymentId, {
         emailStatus: 'failed',
         deliveryStatus: 'not_delivered',
       })
@@ -1041,7 +1218,7 @@ export async function resendByVinEmail(rawVin: string, email: string, origin: st
     }
 
     try {
-      await recordReportActivity({
+      await recordActivityForPayment({
         paymentId: order.paymentId,
         reportId: order.reportId,
         type: 'email.failed',
@@ -1059,7 +1236,7 @@ export async function resendByVinEmail(rawVin: string, email: string, origin: st
 
   // Resend accepted the email. Tracking failures must not relabel it as unsent.
   try {
-    await updateOrder(order.paymentId, {
+    await updateOrderForPayment(order.paymentId, {
       resendEmailId,
       emailStatus: 'sent',
       deliveryStatus: 'unknown',
@@ -1073,7 +1250,7 @@ export async function resendByVinEmail(rawVin: string, email: string, origin: st
   }
 
   try {
-    await recordReportActivity({
+    await recordActivityForPayment({
       paymentId: order.paymentId,
       reportId: order.reportId,
       type: 'email.sent',
@@ -1103,4 +1280,3 @@ export async function emailManualReport(
   if (!html) throw new Error('The stored report could not be found.')
   await deliverEmails(origin, vin, email, reportId, html)
 }
-

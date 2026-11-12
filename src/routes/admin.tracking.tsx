@@ -11,6 +11,7 @@ type TrackingResult = {
   ok?: boolean
   message?: string
   orders?: Order[]
+  paypalOrders?: Order[]
   manualOrders?: ManualOrder[]
   activities?: ReportActivity[]
   generatedAt?: string
@@ -65,6 +66,7 @@ export function TrackingPage() {
   const [busy, setBusy] = useState(false)
   const [pdfBusy, setPdfBusy] = useState(false)
   const [showOrderFilters, setShowOrderFilters] = useState(false)
+  const [showPaypalFilters, setShowPaypalFilters] = useState(false)
   const [showManualFilters, setShowManualFilters] = useState(false)
   const [showActivityFilters, setShowActivityFilters] = useState(false)
   const [messageIsError, setMessageIsError] = useState(false)
@@ -73,6 +75,11 @@ export function TrackingPage() {
   const [orderStatusFilter, setOrderStatusFilter] = useState('all')
   const [deliveryStatusFilter, setDeliveryStatusFilter] = useState('all')
   const [orderEmailStatusFilter, setOrderEmailStatusFilter] = useState('all')
+
+  const [paypalSearch, setPaypalSearch] = useState('')
+  const [paypalStatusFilter, setPaypalStatusFilter] = useState('all')
+  const [paypalDeliveryFilter, setPaypalDeliveryFilter] = useState('all')
+  const [paypalEmailStatusFilter, setPaypalEmailStatusFilter] = useState('all')
 
   const [manualSearch, setManualSearch] = useState('')
   const [manualProviderFilter, setManualProviderFilter] = useState('all')
@@ -87,6 +94,8 @@ export function TrackingPage() {
 
   const [orderDateFrom, setOrderDateFrom] = useState('')
   const [orderDateTo, setOrderDateTo] = useState('')
+  const [paypalDateFrom, setPaypalDateFrom] = useState('')
+  const [paypalDateTo, setPaypalDateTo] = useState('')
   const [manualDateFrom, setManualDateFrom] = useState('')
   const [manualDateTo, setManualDateTo] = useState('')
   const [activityDateFrom, setActivityDateFrom] = useState('')
@@ -171,6 +180,12 @@ export function TrackingPage() {
     setOrderStatusFilter('all')
     setDeliveryStatusFilter('all')
     setOrderEmailStatusFilter('all')
+    setPaypalSearch('')
+    setPaypalStatusFilter('all')
+    setPaypalDeliveryFilter('all')
+    setPaypalEmailStatusFilter('all')
+    setPaypalDateFrom('')
+    setPaypalDateTo('')
     setManualSearch('')
     setManualProviderFilter('all')
     setManualStatusFilter('all')
@@ -182,10 +197,12 @@ export function TrackingPage() {
   }
 
   const orders = data?.orders ?? []
+  const paypalOrders = data?.paypalOrders ?? []
   const manualOrders = data?.manualOrders ?? []
   const activities = data?.activities ?? []
 
   const orderEmailStatuses = uniqueValues(orders.map((order) => order.emailStatus))
+  const paypalEmailStatuses = uniqueValues(paypalOrders.map((order) => order.emailStatus))
   const manualEmailStatuses = uniqueValues(manualOrders.map((order) => order.emailStatus))
   const activityTypes = uniqueValues(activities.map((activity) => activity.type))
   const activitySources = uniqueValues(activities.map((activity) => activity.source))
@@ -205,6 +222,25 @@ export function TrackingPage() {
       && (deliveryStatusFilter === 'all' || order.deliveryStatus === deliveryStatusFilter)
       && (orderEmailStatusFilter === 'all' || (order.emailStatus || 'unknown') === orderEmailStatusFilter)
       && isWithinDateRange(order.createdAt, orderDateFrom, orderDateTo)
+  })
+
+  const normalizedPaypalSearch = paypalSearch.trim().toLowerCase()
+  const filteredPaypalOrders = paypalOrders.filter((order) => {
+    const matchesSearch = !normalizedPaypalSearch || [
+      order.paymentId,
+      order.paypalCaptureId,
+      order.vin,
+      order.email,
+      order.buyerName,
+      order.vehicle,
+      order.reportId,
+    ].some((value) => value?.toLowerCase().includes(normalizedPaypalSearch))
+
+    return matchesSearch
+      && (paypalStatusFilter === 'all' || order.status === paypalStatusFilter)
+      && (paypalDeliveryFilter === 'all' || order.deliveryStatus === paypalDeliveryFilter)
+      && (paypalEmailStatusFilter === 'all' || (order.emailStatus || 'unknown') === paypalEmailStatusFilter)
+      && isWithinDateRange(order.createdAt, paypalDateFrom, paypalDateTo)
   })
 
   const normalizedManualSearch = manualSearch.trim().toLowerCase()
@@ -325,10 +361,15 @@ export function TrackingPage() {
 
       {data && (
         <>
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-slate-200 bg-white p-5">
               <p className="text-sm text-slate-500">Whop Orders</p>
               <p className="mt-1 text-3xl font-bold">{orders.length}</p>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-5">
+              <p className="text-sm text-slate-500">PayPal Orders</p>
+              <p className="mt-1 text-3xl font-bold">{paypalOrders.length}</p>
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-5">
@@ -343,7 +384,7 @@ export function TrackingPage() {
           </div>
 
           <p className="mt-4 text-xs text-slate-500">
-            Showing up to 50 recent Whop orders, 50 manual reports, and 250 activity events.
+            Showing up to 50 recent Whop orders, 50 PayPal orders, 50 manual reports, and up to 500 combined activity events.
             Last loaded: {formatDate(data.generatedAt)}
           </p>
 
@@ -359,6 +400,153 @@ export function TrackingPage() {
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /><path d="M12 15V3" /></svg>
             </button>
           </div>
+
+          <section className="mt-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-xl font-bold">PayPal Paid Orders</h2>
+              <button type="button" aria-expanded={showPaypalFilters} onClick={() => setShowPaypalFilters((value) => !value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">
+                {showPaypalFilters ? 'Hide Filters' : 'Show Filters'}
+              </button>
+            </div>
+
+            {showPaypalFilters && (
+              <div className="mt-3 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="sm:col-span-2">
+                  <label htmlFor="paypalSearch" className={filterLabelClassName}>Search PayPal Orders</label>
+                  <input
+                    id="paypalSearch"
+                    type="search"
+                    value={paypalSearch}
+                    onChange={(event) => setPaypalSearch(event.target.value)}
+                    placeholder="Payment ID, Capture ID, VIN, buyer, email, or Report ID"
+                    className={inputClassName}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="paypalStatusFilter" className={filterLabelClassName}>Order Status</label>
+                  <select id="paypalStatusFilter" value={paypalStatusFilter} onChange={(event) => setPaypalStatusFilter(event.target.value)} className={inputClassName}>
+                    <option value="all">All statuses</option>
+                    <option value="processing">Processing</option>
+                    <option value="completed">Completed</option>
+                    <option value="failed">Failed</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="paypalDeliveryFilter" className={filterLabelClassName}>Delivery Status</label>
+                  <select id="paypalDeliveryFilter" value={paypalDeliveryFilter} onChange={(event) => setPaypalDeliveryFilter(event.target.value)} className={inputClassName}>
+                    <option value="all">All delivery statuses</option>
+                    <option value="delivered">Delivered</option>
+                    <option value="not_delivered">Not delivered</option>
+                    <option value="unknown">Unknown</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="paypalEmailStatusFilter" className={filterLabelClassName}>Email Status</label>
+                  <select id="paypalEmailStatusFilter" value={paypalEmailStatusFilter} onChange={(event) => setPaypalEmailStatusFilter(event.target.value)} className={inputClassName}>
+                    <option value="all">All email statuses</option>
+                    <option value="unknown">Unknown / empty</option>
+                    {paypalEmailStatuses.filter((status) => status !== 'unknown').map((status) => (
+                      <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="paypalDateFrom" className={filterLabelClassName}>Created From</label>
+                  <input id="paypalDateFrom" type="date" value={paypalDateFrom} onChange={(event) => setPaypalDateFrom(event.target.value)} className={inputClassName} />
+                </div>
+
+                <div>
+                  <label htmlFor="paypalDateTo" className={filterLabelClassName}>Created To</label>
+                  <input id="paypalDateTo" type="date" min={paypalDateFrom || undefined} value={paypalDateTo} onChange={(event) => setPaypalDateTo(event.target.value)} className={inputClassName} />
+                </div>
+
+                <div className="flex items-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaypalSearch('')
+                      setPaypalStatusFilter('all')
+                      setPaypalDeliveryFilter('all')
+                      setPaypalEmailStatusFilter('all')
+                      setPaypalDateFrom('')
+                      setPaypalDateTo('')
+                    }}
+                    className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <p className="mt-2 text-xs text-slate-500">
+              Showing {filteredPaypalOrders.length} of {paypalOrders.length} recent PayPal orders. PayPal records are stored separately from historical Whop orders.
+            </p>
+            <div className="mt-3 overflow-x-auto rounded-xl border border-slate-200 bg-white">
+              <table className="w-full min-w-[1450px] text-left text-sm">
+                <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                  <tr>
+                    <th className="p-3">PayPal Order ID</th>
+                    <th className="p-3">Capture ID</th>
+                    <th className="p-3">Buyer</th>
+                    <th className="p-3">Email</th>
+                    <th className="p-3">VIN</th>
+                    <th className="p-3">Vehicle</th>
+                    <th className="p-3">Amount</th>
+                    <th className="p-3">Method</th>
+                    <th className="p-3">Report ID</th>
+                    <th className="p-3">Order Status</th>
+                    <th className="p-3">Delivery</th>
+                    <th className="p-3">Email Status</th>
+                    <th className="p-3">Created</th>
+                    <th className="p-3">Evidence PDF</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredPaypalOrders.map((order) => (
+                    <tr key={`paypal-${order.paymentId}`} className="border-t border-slate-100 align-top">
+                      <td className="max-w-40 break-all p-3 font-mono text-xs">{order.paymentId}</td>
+                      <td className="max-w-40 break-all p-3 font-mono text-xs">{order.paypalCaptureId ?? '-'}</td>
+                      <td className="p-3">{order.buyerName ?? '-'}</td>
+                      <td className="p-3">{order.email ?? '-'}</td>
+                      <td className="p-3 font-mono">{order.vin}</td>
+                      <td className="p-3">{order.vehicle ?? '-'}</td>
+                      <td className="whitespace-nowrap p-3">{order.amount ? `${order.currency ?? 'USD'} ${order.amount}` : '-'}</td>
+                      <td className="p-3">{order.paymentMethod ?? 'PayPal'}</td>
+                      <td className="max-w-36 break-all p-3 font-mono text-xs">{order.reportId ?? '-'}</td>
+                      <td className="p-3"><Status value={order.status} /></td>
+                      <td className="p-3"><Status value={order.deliveryStatus} /></td>
+                      <td className="p-3"><Status value={order.emailStatus} /></td>
+                      <td className="whitespace-nowrap p-3">{formatDate(order.createdAt)}</td>
+                      <td className="p-3">
+                        <button
+                          type="button"
+                          disabled={pdfBusy}
+                          onClick={() => void downloadPdf('individual-paypal-pdf', { paymentId: order.paymentId })}
+                          aria-label={`Download PDF for PayPal order ${order.paymentId}`}
+                          title={`Download PDF for PayPal order ${order.paymentId}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 disabled:opacity-50"
+                        >
+                          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /><path d="M12 15V3" /></svg>
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredPaypalOrders.length === 0 && (
+                    <tr>
+                      <td colSpan={14} className="p-6 text-center text-slate-500">
+                        No PayPal orders match the selected filters.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
 
           <section className="mt-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -653,7 +841,7 @@ export function TrackingPage() {
               </button>
             </div>
             <p className="mt-1 text-sm text-slate-600">
-              Events are associated with Whop orders using their payment ID.
+              Events include both historical Whop and PayPal report activity records, associated by payment ID or report ID.
             </p>
 
             {showActivityFilters && (

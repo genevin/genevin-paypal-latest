@@ -194,3 +194,24 @@ Loaders simplify your data fetching logic dramatically. Check out more informati
 You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
 
 For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+
+
+## Checkout flow update (working copy)
+
+- VIN submission now calls the server-side availability check without creating a PayPal order.
+- A centered vehicle preview modal is shown with vehicle name, VIN, AutoCheck count, and Carfax count.
+- The modal's `Get full report` action navigates to `/payment`.
+- `/payment` collects customer details, shows the VIN and USD order total, and creates the PayPal order only after the customer accepts the terms and continues.
+- PayPal cancellation returns to `/payment` with the VIN retained.
+
+This update is a local working copy and has not been deployed.
+
+## Checkout flow update (working copy)
+
+- VIN submission calls the server-side availability check without creating a PayPal order.
+- A centered vehicle preview modal is shown with vehicle name, VIN, AutoCheck count, and Carfax count.
+- The modal Get full report action navigates to /payment.
+- /payment collects customer details, shows the VIN and USD order total, and creates the PayPal order only after the customer accepts the terms and continues.
+- PayPal cancellation returns to /payment with the VIN retained.
+
+This update is a local working copy and has not been deployed.

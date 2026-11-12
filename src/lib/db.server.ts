@@ -1,4 +1,4 @@
-
+﻿﻿
 import { env as workerEnv } from 'cloudflare:workers'
 
 // Firestore + Cloud Storage over REST (firebase-admin does not run on Cloudflare Workers).
@@ -52,6 +52,7 @@ async function accessToken(): Promise<string> {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${header}.${claim}.${b64url(sig)}` }),
+    signal: AbortSignal.timeout(30_000),
   })
   if (!res.ok) throw new Error(`Firebase auth failed (${res.status})`)
   const data: any = await res.json()
@@ -66,12 +67,25 @@ function docsBase() {
 
 async function api(url: string, init: RequestInit = {}) {
   const token = await accessToken()
-  return fetch(url, { ...init, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init.headers ?? {}) } })
+  return fetch(url, {
+    ...init,
+    signal: init.signal ?? AbortSignal.timeout(30_000),
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      ...(init.headers ?? {}),
+    },
+  })
 }
 
 export type Order = {
   paymentId: string
   paypalCaptureId?: string | null
+  amount?: string | null
+  currency?: string | null
+  paymentMethod?: string | null
+  buyerName?: string | null
+  vehicle?: string | null
   claimToken?: string | null
   emailClaimToken?: string | null
   vin: string
@@ -108,6 +122,11 @@ function decode(doc: any): Order {
   return {
     paymentId: String(doc.name).split('/').pop() as string,
     paypalCaptureId: str('paypalCaptureId'),
+    amount: str('amount'),
+    currency: str('currency'),
+    paymentMethod: str('paymentMethod'),
+    buyerName: str('buyerName'),
+    vehicle: str('vehicle'),
     claimToken: str('claimToken'),
     emailClaimToken: str('emailClaimToken'),
     vin: str('vin') ?? '',
@@ -165,6 +184,155 @@ export async function updateOrder(paymentId: string, fields: Partial<Omit<Order,
 }
 
 
+// ---------- PayPal checkout request idempotency ----------
+
+export type PaypalCheckoutRequest = {
+  requestId: string
+  payloadHash: string
+  status: 'creating' | 'created'
+  paypalOrderId: string | null
+  approvalUrl: string | null
+  createdAt: string
+  updatedAt: string
+  lockToken?: string | null
+  leaseExpiresAt?: string | null
+}
+
+const PAYPAL_CHECKOUT_REQUESTS_COLLECTION = 'paypal_checkout_requests'
+
+function decodePaypalCheckoutRequest(doc: any): PaypalCheckoutRequest {
+  const f = doc.fields ?? {}
+  const str = (key: string) => (f[key]?.stringValue as string | undefined) ?? null
+
+  return {
+    requestId: String(doc.name).split('/').pop() as string,
+    payloadHash: str('payloadHash') ?? '',
+    status: (str('status') as PaypalCheckoutRequest['status']) ?? 'creating',
+    paypalOrderId: str('paypalOrderId'),
+    approvalUrl: str('approvalUrl'),
+    createdAt: str('createdAt') ?? '',
+    updatedAt: str('updatedAt') ?? '',
+    lockToken: str('lockToken'),
+    leaseExpiresAt: str('leaseExpiresAt'),
+  }
+}
+
+export async function getPaypalCheckoutRequest(
+  requestId: string,
+): Promise<{ request: PaypalCheckoutRequest; updateTime: string } | null> {
+  const res = await api(
+    `${docsBase()}/${PAYPAL_CHECKOUT_REQUESTS_COLLECTION}/${encodeURIComponent(requestId)}`,
+  )
+
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`PayPal checkout request read failed (${res.status})`)
+
+  const doc: any = await res.json()
+  return { request: decodePaypalCheckoutRequest(doc), updateTime: doc.updateTime }
+}
+
+export async function createPaypalCheckoutRequest(
+  request: PaypalCheckoutRequest,
+): Promise<boolean> {
+  const { requestId, ...fields } = request
+  const res = await api(
+    `${docsBase()}/${PAYPAL_CHECKOUT_REQUESTS_COLLECTION}?documentId=${encodeURIComponent(requestId)}`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ fields: encode(fields) }),
+    },
+  )
+
+  if (res.status === 409) return false
+  if (!res.ok) throw new Error(`PayPal checkout request creation failed (${res.status})`)
+  return true
+}
+
+export async function updatePaypalCheckoutRequest(
+  requestId: string,
+  fields: Partial<Omit<PaypalCheckoutRequest, 'requestId'>>,
+  ifUpdateTime: string,
+): Promise<boolean> {
+  const keys = Object.keys(fields)
+  if (!keys.length) return true
+
+  const mask = keys.map((key) => `updateMask.fieldPaths=${encodeURIComponent(key)}`)
+  const res = await api(
+    `${docsBase()}/${PAYPAL_CHECKOUT_REQUESTS_COLLECTION}/${encodeURIComponent(requestId)}?${[...mask, `currentDocument.updateTime=${encodeURIComponent(ifUpdateTime)}`].join('&')}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ fields: encode(fields) }),
+    },
+  )
+
+  if (res.status === 409 || res.status === 400 || res.status === 412) return false
+  if (!res.ok) throw new Error(`PayPal checkout request update failed (${res.status})`)
+  return true
+}
+// Atomically claims a PayPal checkout request with a time-limited lease.
+export async function claimPaypalCheckoutRequest(
+  requestId: string,
+  lockToken: string,
+  staleAfterMs = 3 * 60_000,
+): Promise<boolean> {
+  if (!lockToken.trim()) throw new Error('A checkout lock token is required.')
+
+  const current = await getPaypalCheckoutRequest(requestId)
+  if (!current || current.request.status === 'created') return false
+
+  const leaseExpiry = Date.parse(current.request.leaseExpiresAt ?? '')
+  const lockActive =
+    Boolean(current.request.lockToken) &&
+    Number.isFinite(leaseExpiry) &&
+    leaseExpiry > Date.now()
+
+  if (lockActive) return false
+
+  const now = Date.now()
+
+  return updatePaypalCheckoutRequest(
+    requestId,
+    {
+      lockToken,
+      leaseExpiresAt: new Date(now + staleAfterMs).toISOString(),
+      updatedAt: new Date(now).toISOString(),
+    },
+    current.updateTime,
+  )
+}
+
+// Saves the PayPal order only if the caller still owns the checkout lease.
+export async function completePaypalCheckoutRequest(
+  requestId: string,
+  lockToken: string,
+  paypalOrderId: string,
+  approvalUrl: string,
+): Promise<boolean> {
+  if (!lockToken.trim()) throw new Error('A checkout lock token is required.')
+
+  const current = await getPaypalCheckoutRequest(requestId)
+
+  if (
+    !current ||
+    current.request.status !== 'creating' ||
+    current.request.lockToken !== lockToken
+  ) {
+    return false
+  }
+
+  return updatePaypalCheckoutRequest(
+    requestId,
+    {
+      status: 'created',
+      paypalOrderId,
+      approvalUrl,
+      lockToken: null,
+      leaseExpiresAt: null,
+      updatedAt: new Date().toISOString(),
+    },
+    current.updateTime,
+  )
+}
 // ---------- PayPal orders (separate from legacy Whop orders) ----------
 
 export async function getPaypalOrder(paymentId: string): Promise<{ order: Order; updateTime: string } | null> {
@@ -814,5 +982,3 @@ export async function listAllReportActivities(): Promise<ReportActivity[]> {
   const rows = await listAllDocuments(ACTIVITY_COLLECTION)
   return rows.map(decodeReportActivity).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
 }
-
-

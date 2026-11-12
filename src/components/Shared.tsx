@@ -1,7 +1,8 @@
-import { Link } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import { Icon } from '#/components/Icons'
-import { goToCheckout } from '#/lib/site'
+import { checkVinAvailability } from '#/lib/site'
+import type { VehicleCheck } from '#/lib/provider.server'
 
 export const FEATURES = [
   { icon: 'filesearch', title: 'Title History', text: 'Current and historical title records.' },
@@ -61,60 +62,97 @@ export function VinForm({ buttonLabel, owner, center }: { buttonLabel: string; o
   const [checked, setChecked] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const checkoutRequestRef = useRef<{ vin: string; id: string } | null>(null)
+  const [vehicle, setVehicle] = useState<VehicleCheck | null>(null)
+  const navigate = useNavigate()
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     const v = vin.trim().toUpperCase()
-    if (v.length < 11) {
+
+    if (!/^[A-HJ-NPR-Z0-9]{11,17}$/.test(v)) {
       setError('Please enter a valid Vehicle Identification Number (VIN).')
       return
     }
+
     if (owner && !checked) {
       setError('Please confirm you are the owner of the vehicle.')
       return
     }
+
     setError('')
     setBusy(true)
+
     try {
-      if (!checkoutRequestRef.current || checkoutRequestRef.current.vin !== v) {
-        checkoutRequestRef.current = { vin: v, id: crypto.randomUUID() }
-      }
-      await goToCheckout(v, checkoutRequestRef.current.id)
+      const result = await checkVinAvailability(v)
+      setVehicle(result)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not start checkout. Please try again.')
+      setError(err instanceof Error ? err.message : 'Could not check this VIN. Please try again.')
+    } finally {
       setBusy(false)
     }
   }
 
   return (
-    <form onSubmit={submit} noValidate>
-      <div className={`flex gap-4 max-sm:flex-col ${center ? 'mx-auto max-w-[672px]' : 'max-w-[536px]'}`}>
-        <input
-          className="input !h-[60px] shrink-0 flex-1 !border-[#dfe5ee] shadow-sm max-sm:flex-none"
-          placeholder="Enter your VIN number"
-          aria-label="Vehicle Identification Number (VIN)"
-          value={vin}
-          maxLength={17}
-          onChange={(e) => setVin(e.target.value)}
-        />
-        <button
-          type="submit"
-          disabled={busy}
-          className="h-[60px] rounded-lg px-6 text-[16px] font-semibold text-white disabled:opacity-70"
-          style={{ background: 'var(--navy)' }}
-        >
-          {busy ? 'Checking VIN…' : buttonLabel}
-        </button>
-      </div>
-      {owner && (
-        <label className="mt-4 flex items-center gap-3 text-[15px] font-medium text-[var(--ink)]">
-          <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="h-4 w-4" />
-          Yes, I am the owner of the vehicle
-        </label>
+    <>
+      <form onSubmit={submit} noValidate>
+        <div className={`flex gap-4 max-sm:flex-col ${center ? 'mx-auto max-w-[672px]' : 'max-w-[536px]'}`}>
+          <input className="input !h-[60px] shrink-0 flex-1 !border-[#dfe5ee] shadow-sm max-sm:flex-none" placeholder="Enter your VIN number" aria-label="Vehicle Identification Number (VIN)" value={vin} maxLength={17} onChange={(e) => setVin(e.target.value.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, ''))} disabled={busy} />
+          <button type="submit" disabled={busy} className="h-[60px] rounded-lg px-6 text-[16px] font-semibold text-white disabled:opacity-70" style={{ background: 'var(--navy)' }}>
+            {busy ? 'Checking VIN…' : buttonLabel}
+          </button>
+        </div>
+
+        {owner && <label className="mt-4 flex items-center gap-3 text-[15px] font-medium text-[var(--ink)]"><input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="h-4 w-4" />Yes, I am the owner of the vehicle</label>}
+
+        {error && <p role="alert" className="mt-3 text-[14px] text-red-600">{error}</p>}
+      </form>
+
+      {vehicle && (
+        <div className="fixed inset-0 z-[100] grid place-items-center bg-black/55 p-4" role="dialog" aria-modal="true" aria-labelledby="vin-result-title" onMouseDown={(e) => { if (e.target === e.currentTarget) setVehicle(null) }}>
+          <div className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-2xl sm:p-8">
+            <div className="flex items-start justify-between gap-4">
+              <h2 id="vin-result-title" className="flex-1 text-center text-2xl font-bold text-[var(--navy)]">We found a record for your vehicle</h2>
+              <button type="button" onClick={() => setVehicle(null)} className="-mt-1 grid size-11 place-items-center rounded-lg text-[var(--muted)] hover:bg-slate-100" aria-label="Close vehicle result">
+                <Icon name="x" size={22} />
+              </button>
+            </div>
+
+            <div className="mt-6 rounded-lg border border-[#d8e3f2] bg-[#f5f8fc] p-4">
+              <h3 className="text-xl font-bold text-[var(--navy)]">{vehicle.vehicle}</h3>
+              <p className="mt-3 text-sm text-[var(--muted)]">VIN: <strong className="text-[#0877ee]">{vehicle.vin}</strong></p>
+            </div>
+
+            <div className="mt-3 flex gap-3 rounded-lg border border-green-200 bg-green-50 p-4 text-green-950">
+              <Icon name="check" size={22} className="shrink-0 text-green-600" />
+              <div>
+                <strong className="block">Report available</strong>
+                <p>View available vehicle history information including accidents, title information, service records, and more.</p>
+              </div>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <div className="rounded-lg border bg-white p-3">
+                <p className="text-xs text-slate-500">AutoCheck Records</p>
+                <p className="text-2xl font-bold text-[var(--navy)]">{vehicle.autocheck}</p>
+              </div>
+              <div className="rounded-lg border bg-white p-3">
+                <p className="text-xs text-slate-500">Carfax Records</p>
+                <p className="text-2xl font-bold text-[var(--navy)]">{vehicle.carfax}</p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-center">
+              <button type="button" onClick={() => setVehicle(null)} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#6b7280] px-6 font-semibold text-white hover:bg-[#4b5563]">
+                <Icon name="search" size={18} />Search again
+              </button>
+              <button type="button" onClick={() => navigate({ to: '/payment', search: { vin: vehicle.vin, payment: '', vehicle: vehicle.vehicle } })} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#0877ee] px-6 font-semibold text-white hover:bg-blue-700">
+                <Icon name="file" size={18} />Get full report
+              </button>
+            </div>
+          </div>
+        </div>
       )}
-      {error && <p role="alert" className="mt-3 text-[14px] text-red-600">{error}</p>}
-    </form>
+    </>
   )
 }
 
@@ -230,7 +268,6 @@ export function CtaBand() {
       className="genevin-testimonials-cta"
       aria-label="Customer feedback and vehicle history call to action"
     >
-
       <div className="container-x genevin-testimonials-cta__inner">
         <header className="genevin-testimonials__heading">
           <h2>

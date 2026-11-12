@@ -17,6 +17,7 @@ import { Route as FaqRouteImport } from './routes/faq'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as OrderCompleteRouteImport } from './routes/order-complete'
 import { Route as OrderNowRouteImport } from './routes/order-now'
+import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as RefundPolicyRouteImport } from './routes/refund-policy'
@@ -72,6 +73,11 @@ const OrderCompleteRoute = OrderCompleteRouteImport.update({
 const OrderNowRoute = OrderNowRouteImport.update({
   id: '/order-now',
   path: '/order-now',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaymentRoute = PaymentRouteImport.update({
+  id: '/payment',
+  path: '/payment',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PricingRoute = PricingRouteImport.update({
@@ -164,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/how-it-works': typeof HowItWorksRoute
   '/order-complete': typeof OrderCompleteRoute
   '/order-now': typeof OrderNowRoute
+  '/payment': typeof PaymentRoute
   '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/refund-policy': typeof RefundPolicyRoute
@@ -190,6 +197,7 @@ export interface FileRoutesByTo {
   '/how-it-works': typeof HowItWorksRoute
   '/order-complete': typeof OrderCompleteRoute
   '/order-now': typeof OrderNowRoute
+  '/payment': typeof PaymentRoute
   '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/refund-policy': typeof RefundPolicyRoute
@@ -217,6 +225,7 @@ export interface FileRoutesById {
   '/how-it-works': typeof HowItWorksRoute
   '/order-complete': typeof OrderCompleteRoute
   '/order-now': typeof OrderNowRoute
+  '/payment': typeof PaymentRoute
   '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/refund-policy': typeof RefundPolicyRoute
@@ -245,6 +254,7 @@ export interface FileRouteTypes {
     | '/how-it-works'
     | '/order-complete'
     | '/order-now'
+    | '/payment'
     | '/pricing'
     | '/privacy-policy'
     | '/refund-policy'
@@ -271,6 +281,7 @@ export interface FileRouteTypes {
     | '/how-it-works'
     | '/order-complete'
     | '/order-now'
+    | '/payment'
     | '/pricing'
     | '/privacy-policy'
     | '/refund-policy'
@@ -297,6 +308,7 @@ export interface FileRouteTypes {
     | '/how-it-works'
     | '/order-complete'
     | '/order-now'
+    | '/payment'
     | '/pricing'
     | '/privacy-policy'
     | '/refund-policy'
@@ -324,6 +336,7 @@ export interface RootRouteChildren {
   HowItWorksRoute: typeof HowItWorksRoute
   OrderCompleteRoute: typeof OrderCompleteRoute
   OrderNowRoute: typeof OrderNowRoute
+  PaymentRoute: typeof PaymentRoute
   PricingRoute: typeof PricingRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   RefundPolicyRoute: typeof RefundPolicyRoute
@@ -398,6 +411,13 @@ declare module '@tanstack/react-router' {
       path: '/order-now'
       fullPath: '/order-now'
       preLoaderRoute: typeof OrderNowRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/payment': {
+      id: '/payment'
+      path: '/payment'
+      fullPath: '/payment'
+      preLoaderRoute: typeof PaymentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pricing': {
@@ -524,6 +544,7 @@ const rootRouteChildren: RootRouteChildren = {
   HowItWorksRoute: HowItWorksRoute,
   OrderCompleteRoute: OrderCompleteRoute,
   OrderNowRoute: OrderNowRoute,
+  PaymentRoute: PaymentRoute,
   PricingRoute: PricingRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
   RefundPolicyRoute: RefundPolicyRoute,

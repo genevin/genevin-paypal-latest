@@ -1,22 +1,21 @@
-﻿import { readFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib'
 import type { ManualOrder, Order, ReportActivity } from './db.server'
 
 type EvidenceInput = {
-  kind: 'whop' | 'manual'
+  kind: 'whop' | 'paypal' | 'manual'
   order?: Order
   manualOrder?: ManualOrder
   activities: ReportActivity[]
-  reportHtml?: string | null
   generatedAt: string
 }
 
 type RecapInput = {
   orders: Order[]
+  paypalOrders: Order[]
   manualOrders: ManualOrder[]
   activities: ReportActivity[]
-  reportHtmlById: Record<string, string | null>
   generatedAt: string
 }
 
@@ -365,9 +364,10 @@ function addActivities(writer: PdfWriter, activities: ReportActivity[]) {
 
 export async function createIndividualEvidencePdf(input: EvidenceInput): Promise<Uint8Array> {
   const isWhop = input.kind === 'whop'
+  const isPaypal = input.kind === 'paypal'
   const order = input.order
   const manual = input.manualOrder
-  const identity = isWhop ? order?.paymentId : manual?.vin
+  const identity = isWhop || isPaypal ? order?.paymentId : manual?.vin
   const reportId = order?.reportId ?? manual?.reportId
   const email = order?.email ?? manual?.email
   const createdAt = order?.createdAt ?? manual?.createdAt
@@ -375,7 +375,7 @@ export async function createIndividualEvidencePdf(input: EvidenceInput): Promise
   const status = order?.status ?? manual?.status ?? 'Not available'
   const vin = order?.vin ?? manual?.vin
   const { doc, writer } = await createDocument(
-    `${isWhop ? 'Whop Order' : 'Manual Report'} Evidence - ${identity ?? 'record'}`,
+    `${isWhop ? 'Whop Order' : isPaypal ? 'PayPal Order' : 'Manual Report'} Evidence - ${identity ?? 'record'}`,
     input.generatedAt,
   )
 
@@ -385,8 +385,8 @@ export async function createIndividualEvidencePdf(input: EvidenceInput): Promise
     date(input.generatedAt),
   )
   writer.statusStrip(
-    isWhop ? safeText(status) : 'MANUAL RECORD',
-    isWhop ? 'Whop digital purchase' : 'Manual report fulfillment',
+    isWhop || isPaypal ? safeText(status) : 'MANUAL RECORD',
+    isWhop ? 'Whop digital purchase' : isPaypal ? 'PayPal digital purchase' : 'Manual report fulfillment',
     date(createdAt),
   )
 
@@ -394,15 +394,17 @@ export async function createIndividualEvidencePdf(input: EvidenceInput): Promise
   writer.infoGrid([
     ['Customer email', email],
     ['Payment / transaction ID', order?.paymentId],
-    ['Customer name', manual?.name],
-    ['Payment amount', 'Not available in stored GeneVin order record'],
+    ['Customer name', order?.buyerName ?? manual?.name],
+    ['PayPal capture ID', isPaypal ? order?.paypalCaptureId : null],
+    ['Vehicle', order?.vehicle],
+    ['Payment amount', order?.amount ? `${order.amount}` : 'Not available in stored GeneVin order record'],
     ['Order created', date(createdAt)],
-    ['Currency', 'Not available in stored GeneVin order record'],
+    ['Currency', order?.currency],
     ['Order completed', date(completedAt)],
-    ['Payment method', 'Not available in stored GeneVin order record'],
+    ['Payment method', order?.paymentMethod ?? (isPaypal ? 'PayPal' : 'Not available in stored GeneVin order record')],
     ['Last updated', date(order?.updatedAt ?? manual?.updatedAt)],
     ['Refund / dispute status', 'Not available in stored GeneVin order record'],
-    ['Record type', isWhop ? 'Whop order' : 'Manual report'],
+    ['Record type', isWhop ? 'Whop order' : isPaypal ? 'PayPal order' : 'Manual report'],
     ['Payment verification', 'Not independently confirmed by this GeneVin record'],
   ])
 
@@ -458,6 +460,10 @@ export async function createIndividualEvidencePdf(input: EvidenceInput): Promise
     ['REFERENCE', 'VALUE'],
     [
       ['Payment / transaction ID', safeText(order?.paymentId)],
+      ['PayPal capture ID', safeText(isPaypal ? order?.paypalCaptureId : null)],
+      ['Payment amount', safeText(order?.amount)],
+      ['Currency', safeText(order?.currency)],
+      ['Payment method', safeText(order?.paymentMethod ?? (isPaypal ? 'PayPal' : null))],
       ['Report ID', safeText(reportId)],
       ['Customer email', safeText(email)],
       ['GeneVin record identifier', safeText(identity)],
@@ -477,6 +483,7 @@ export async function createTransactionRecapPdf(input: RecapInput): Promise<Uint
   writer.section('Recap Summary')
   writer.infoGrid([
     ['Whop paid order records', input.orders.length],
+    ['PayPal paid order records', input.paypalOrders.length],
     ['Manual report records', input.manualOrders.length],
     ['Activity events', input.activities.length],
   ])
@@ -496,6 +503,29 @@ export async function createTransactionRecapPdf(input: RecapInput): Promise<Uint
       ['Resend email ID', order.resendEmailId],
       ['Fulfillment attempts', order.attemptCount],
       ['Amount / currency / method', 'Not available in stored order record'],
+    ])
+  }
+  writer.section('PayPal Paid Orders', undefined, 450)
+  if (!input.paypalOrders.length) writer.paragraph('No PayPal order records found.')
+  for (const order of input.paypalOrders) {
+    writer.section(`PayPal ${order.paymentId}`, undefined, 260)
+    writer.infoGrid([
+      ['Buyer email', order.email],
+      ['Buyer name', order.buyerName],
+      ['VIN', order.vin],
+      ['Vehicle', order.vehicle],
+      ['Report ID', order.reportId],
+      ['Order status', order.status],
+      ['Delivery status', order.deliveryStatus],
+      ['Email status', order.emailStatus],
+      ['Payment amount', order.amount],
+      ['Currency', order.currency],
+      ['Payment method', order.paymentMethod ?? 'PayPal'],
+      ['PayPal capture ID', order.paypalCaptureId],
+      ['Created', date(order.createdAt)],
+      ['Completed', date(order.completedAt)],
+      ['Resend email ID', order.resendEmailId],
+      ['Fulfillment attempts', order.attemptCount],
     ])
   }
   writer.section('Manual Reports', undefined, 450)
