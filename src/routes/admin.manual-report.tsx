@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/admin/manual-report')({
@@ -32,6 +32,56 @@ export function ManualReportPage() {
   const [reportUrl, setReportUrl] = useState('')
   const [busy, setBusy] = useState(false)
   const [messageIsError, setMessageIsError] = useState(false)
+  const [recoveryPdf, setRecoveryPdf] = useState<File | null>(null)
+
+  async function submitRecovery() {
+    if (!recoveryPdf) {
+      setMessage('Please select an existing PDF report.')
+      setMessageIsError(true)
+      return
+    }
+
+    setBusy(true)
+    setMessage('')
+    setReportUrl('')
+    setMessageIsError(false)
+
+    try {
+      const formData = new FormData()
+      formData.append('action', 'recover')
+      formData.append('adminSecret', adminSecret)
+      formData.append('vin', vin)
+      formData.append('name', name)
+      formData.append('email', email)
+      formData.append('provider', provider)
+      formData.append('reportPdf', recoveryPdf)
+
+      const response = await fetch('/api/admin/manual-report', {
+        method: 'POST',
+        body: formData,
+      })
+
+      const result = await response.json() as ApiResult
+
+      if (!response.ok || !result.ok) {
+        setMessage(result.message ?? 'PDF recovery failed.')
+        setMessageIsError(true)
+        return
+      }
+
+      setMessage(result.message ?? 'Existing PDF uploaded and delivered.')
+      setReportUrl(result.reportUrl ?? '')
+      setRecoveryPdf(null)
+
+      const fileInput = document.getElementById('recoveryPdf') as HTMLInputElement | null
+      if (fileInput) fileInput.value = ''
+    } catch {
+      setMessage('The server could not be reached. Please try again.')
+      setMessageIsError(true)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function submit(action: 'check' | 'create') {
     setBusy(true)
@@ -168,6 +218,46 @@ export function ManualReportPage() {
           </section>
         )}
 
+        <section className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4">
+          <div>
+            <h2 className="font-semibold text-amber-950">Recover Failed Manual Order</h2>
+            <p className="mt-1 text-sm text-amber-900">
+              Upload an existing PDF report for a failed order. This recovery process does not purchase or request another report from the provider.
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="recoveryPdf" className="mb-1 block text-sm font-semibold">
+              Existing PDF Report
+            </label>
+            <input
+              id="recoveryPdf"
+              type="file"
+              accept="application/pdf,.pdf"
+              onChange={(event) => setRecoveryPdf(event.target.files?.[0] ?? null)}
+              className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm"
+            />
+            <p className="mt-1 text-xs text-amber-800">
+              PDF only. The server verifies the file and the existing failed order before recovery.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={
+              busy ||
+              !adminSecret.trim() ||
+              !vin.trim() ||
+              !name.trim() ||
+              !email.trim() ||
+              !recoveryPdf
+            }
+            onClick={submitRecovery}
+            className="rounded-lg bg-amber-700 px-4 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {busy ? 'Processing...' : 'Upload Existing PDF & Deliver'}
+          </button>
+        </section>
         <hr className="border-slate-200" />
 
         <div>

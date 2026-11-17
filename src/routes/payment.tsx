@@ -1,4 +1,4 @@
-﻿﻿import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { createPaypalVinCheckout } from '#/lib/checkout'
 
@@ -104,11 +104,11 @@ function PaymentPage() {
           <div className="grid gap-5 sm:grid-cols-2"><Field label="Email Address" type="email" value={customer.email} onChange={(v) => update('email', v)}/><Field label="Phone Number" type="tel" value={customer.phone} onChange={(v) => update('phone', v)}/></div>
           <label className="flex gap-3 rounded-lg border border-[#d8e3f2] bg-[#f5f8fc] p-4 text-sm"><input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-1 size-4"/>By continuing, you agree to the <Link to="/terms" className="text-blue-600 underline">Terms of Service</Link> and <Link to="/privacy-policy" className="text-blue-600 underline">Privacy Policy</Link>.</label>
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-          <button disabled={busy} className="min-h-12 rounded-lg bg-[#0877ee] px-6 font-semibold text-white hover:bg-blue-700 disabled:opacity-60">{busy ? 'Redirecting to PayPalâ€¦' : 'Continue to secure payment'}</button>
+          <button disabled={busy} className="min-h-12 rounded-lg bg-[#0877ee] px-6 font-semibold text-white hover:bg-blue-700 disabled:opacity-60">{busy ? 'Redirecting to PayPal...' : 'Continue to secure payment'}</button>
           <p className="text-xs text-slate-500">Secure payment processed by PayPal. No physical shipment is required.</p>
         </form>
       </section>
-      <aside className="h-fit rounded-lg bg-white p-6 shadow-lg"><h2 className="border-b pb-4 text-xl font-bold text-[#102b4e]">Order Summary</h2><p className="mt-5 flex justify-between gap-3 text-sm"><span className="text-slate-500">Vehicle</span><strong className="text-right">{vehicle || 'Vehicle history report'}</strong></p><p className="mt-3 flex justify-between gap-3 text-sm"><span className="text-slate-500">VIN</span><strong className="break-all text-right">{vin}</strong></p><div className="mt-6 rounded-lg bg-[#0877ee] p-5 text-center text-white"><p className="font-semibold">Vehicle history report</p><p className="mt-2 text-4xl font-bold">${PRICE}</p></div><div className="mt-5 flex justify-between border-t pt-4 text-sm"><span>Total</span><strong className="text-[#0877ee]">${PRICE} USD</strong></div><p className="mt-6 text-center text-sm text-slate-500">ðŸ”’ Secure online payment</p></aside>
+      <aside className="h-fit rounded-lg bg-white p-6 shadow-lg"><h2 className="border-b pb-4 text-xl font-bold text-[#102b4e]">Order Summary</h2><p className="mt-5 flex justify-between gap-3 text-sm"><span className="text-slate-500">Vehicle</span><strong className="text-right">{vehicle || 'Vehicle history report'}</strong></p><p className="mt-3 flex justify-between gap-3 text-sm"><span className="text-slate-500">VIN</span><strong className="break-all text-right">{vin}</strong></p><div className="mt-6 rounded-lg bg-[#0877ee] p-5 text-center text-white"><p className="font-semibold">Vehicle history report</p><p className="mt-2 text-4xl font-bold">${PRICE}</p></div><div className="mt-5 flex justify-between border-t pt-4 text-sm"><span>Total</span><strong className="text-[#0877ee]">${PRICE} USD</strong></div><p className="mt-6 text-center text-sm text-slate-500">🔒 Secure online payment</p></aside>
     </div>
   </div></main>
 }

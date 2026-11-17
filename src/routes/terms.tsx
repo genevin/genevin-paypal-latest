@@ -3,12 +3,13 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 export const Route = createFileRoute('/terms')({
   head: () => ({
     meta: [
-      { title: 'Terms of Service | GeneVin' },
+      { title: 'Terms of Service | GeneVin Vehicle History Reports' },
       {
         name: 'description',
-        content: 'Read the Terms of Service governing the use of GeneVin vehicle history reports and website.',
+        content: 'Read the terms governing GeneVin website use, digital vehicle history reports, orders, delivery, and refunds.',
       },
     ],
+    links: [{ rel: 'canonical', href: 'https://genevin.com/terms' }],
   }),
   component: Terms,
 })

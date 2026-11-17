@@ -3,9 +3,10 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 export const Route = createFileRoute('/refund-policy')({
   head: () => ({
     meta: [
-      { title: 'Refund Policy | GeneVin' },
-      { name: 'description', content: "Review GeneVin's refund policy, including eligibility, technical issues, and how to request support for a digital report." },
+      { title: 'Refund Policy for Digital Reports | GeneVin' },
+      { name: 'description', content: "Review refund eligibility, digital report access issues, and how to contact GeneVin about a purchase." },
     ],
+    links: [{ rel: 'canonical', href: 'https://genevin.com/refund-policy' }],
   }),
   component: Refund,
 })

@@ -1,6 +1,6 @@
-﻿﻿import { WhopClient } from '@whop/sdk'
+﻿import { WhopClient } from '@whop/sdk'
 import { env as workerEnv } from 'cloudflare:workers'
-import { createPaypalCheckoutRequest, getPaypalCheckoutRequest, claimPaypalCheckoutRequest, completePaypalCheckoutRequest, claimPaypalEmailRetry, claimPaypalOrder, createOrder, createPaypalOrder, findCompletedOrder, findCompletedPaypalOrder, getOrder, getPaypalOrder, loadReportFile, recordPaypalReportActivity, recordReportActivity, saveReportFile, updateOrder, updatePaypalOrder, updatePaypalOrderIfClaimed, updatePaypalOrderIfEmailClaimed, type Order } from './db.server'
+import { createPaypalCheckoutRequest, getPaypalCheckoutRequest, claimPaypalCheckoutRequest, completePaypalCheckoutRequest, PAYPAL_ORDER_CLAIM_LEASE_MS, claimPaypalEmailRetry, claimPaypalOrder, createOrder, createPaypalOrder, findCompletedOrder, findCompletedPaypalOrder, getOrder, getPaypalOrder, loadReportFile, loadReportPdf, recordPaypalReportActivity, recordReportActivity, saveReportFile, updateOrder, updatePaypalOrder, updatePaypalOrderIfClaimed, updatePaypalOrderIfEmailClaimed, type Order } from './db.server'
 import { fetchReportHtml, parseVin } from './provider.server'
 
 const SUPPORT_EMAIL = 'admin@genevin.com'
@@ -473,11 +473,12 @@ function emailHtml(vin: string, link: string) {
   </div>`
 }
 
-async function sendReportDeliveryEmail(origin: string, vin: string, email: string | null, reportId: string, idempotencyKey?: string): Promise<string | null> {
+async function sendReportDeliveryEmail(origin: string, vin: string, email: string | null, reportId: string, idempotencyKey?: string, ccSupport = false): Promise<string | null> {
   const link = await reportLink(origin, reportId)
   if (!email) throw new Error('Buyer email is unavailable')
   const emailId = await sendEmail({
     to: [email],
+    ...(ccSupport ? { cc: [SUPPORT_EMAIL] } : {}),
     subject: `Your GeneVin vehicle history report (${vin})`,
     html: emailHtml(vin, link),
     idempotencyKey,
@@ -798,6 +799,11 @@ export async function getReportHtml(reportId: string): Promise<{ html: string; v
   return { html, vin }
 }
 
+
+// Loads a manually recovered PDF report without changing existing HTML report behavior.
+export async function getReportPdf(reportId: string): Promise<Uint8Array | null> {
+  return loadReportPdf(reportId)
+}
 // ---------- PayPal fulfillment ----------
 
 /**
@@ -856,6 +862,7 @@ export async function fulfillPaypalPayment(orderId: string, origin: string): Pro
               buyerEmail,
               stored.reportId,
               `paypal-report-delivery/${paymentId}`,
+              true,
             )
 
             const emailSaved = await updatePaypalOrderIfEmailClaimed(paymentId, emailClaimToken, {
@@ -939,6 +946,7 @@ export async function fulfillPaypalPayment(orderId: string, origin: string): Pro
       buyerName: payment.name,
       vehicle: payment.vehicle,
       claimToken,
+      claimExpiresAt: new Date(Date.now() + PAYPAL_ORDER_CLAIM_LEASE_MS).toISOString(),
       vin: payment.vin,
       email: info.email,
       status: 'processing',
@@ -995,6 +1003,7 @@ export async function fulfillPaypalPayment(orderId: string, origin: string): Pro
     const completed = await updatePaypalOrderIfClaimed(paymentId, claimToken, {
       paypalCaptureId: payment.captureId,
       status: 'completed',
+      claimExpiresAt: null,
       reportId,
       completedAt,
       updatedAt: completedAt,
@@ -1020,6 +1029,7 @@ export async function fulfillPaypalPayment(orderId: string, origin: string): Pro
           info.email,
           reportId,
           `paypal-report-delivery/${paymentId}`,
+          true,
         )
         customerEmailSent = true
         emailSentAt = new Date().toISOString()
@@ -1115,6 +1125,7 @@ export async function fulfillPaypalPayment(orderId: string, origin: string): Pro
     try {
       failureRecorded = await updatePaypalOrderIfClaimed(paymentId, claimToken, {
         status: 'failed',
+        claimExpiresAt: null,
         lastError: message.slice(0, 300),
         updatedAt: new Date().toISOString(),
       })
@@ -1279,4 +1290,41 @@ export async function emailManualReport(
   const html = await loadReportFile(reportId)
   if (!html) throw new Error('The stored report could not be found.')
   await deliverEmails(origin, vin, email, reportId, html)
+}
+
+// Emails a recovered PDF report link to the customer and a PDF copy to support.
+export async function emailManualReportPdf(
+  origin: string,
+  vin: string,
+  email: string,
+  reportId: string,
+): Promise<void> {
+  const pdf = await loadReportPdf(reportId)
+  if (!pdf) throw new Error('The stored PDF report could not be found.')
+
+  await sendReportDeliveryEmail(origin, vin, email, reportId)
+
+  const chunks: string[] = []
+  const chunkSize = 0x8000
+
+  for (let i = 0; i < pdf.length; i += chunkSize) {
+    chunks.push(String.fromCharCode(...pdf.subarray(i, i + chunkSize)))
+  }
+
+  const pdfBase64 = btoa(chunks.join(''))
+  const link = await reportLink(origin, reportId)
+
+  try {
+    await sendEmail({
+      to: [SUPPORT_EMAIL],
+      subject: `Recovered PDF report delivered: ${vin} (${email})`,
+      html: `<p>Recovered PDF report for VIN <strong>${vin}</strong> was delivered to ${email}.</p><p><a href="${link}">Open report</a></p>`,
+      attachments: [{
+        filename: `GeneVin-report-${vin}.pdf`,
+        content: pdfBase64,
+      }],
+    })
+  } catch (supportEmailError) {
+    console.error('Manual PDF support copy email failed', reportId, supportEmailError)
+  }
 }

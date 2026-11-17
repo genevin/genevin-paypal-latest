@@ -1,5 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from '#/components/Icons'
 import { checkVinAvailability } from '#/lib/site'
 import type { VehicleCheck } from '#/lib/provider.server'
@@ -63,6 +64,8 @@ export function VinForm({ buttonLabel, owner, center }: { buttonLabel: string; o
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [vehicle, setVehicle] = useState<VehicleCheck | null>(null)
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
+  useEffect(() => { setPortalTarget(document.body) }, [])
   const navigate = useNavigate()
 
   async function submit(e: React.FormEvent) {
@@ -107,7 +110,7 @@ export function VinForm({ buttonLabel, owner, center }: { buttonLabel: string; o
         {error && <p role="alert" className="mt-3 text-[14px] text-red-600">{error}</p>}
       </form>
 
-      {vehicle && (
+      {vehicle && portalTarget && createPortal((
         <div className="fixed inset-0 z-[100] grid place-items-center bg-black/55 p-4" role="dialog" aria-modal="true" aria-labelledby="vin-result-title" onMouseDown={(e) => { if (e.target === e.currentTarget) setVehicle(null) }}>
           <div className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-2xl sm:p-8">
             <div className="flex items-start justify-between gap-4">
@@ -151,7 +154,7 @@ export function VinForm({ buttonLabel, owner, center }: { buttonLabel: string; o
             </div>
           </div>
         </div>
-      )}
+      ), portalTarget)}
     </>
   )
 }

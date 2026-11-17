@@ -4,10 +4,12 @@ export const Route = createFileRoute('/api/report/$reportId')({
   server: {
     handlers: {
       GET: async ({ request, params }: { request: Request; params: { reportId: string } }) => {
-        const { getReportHtml, verifyReportToken } = await import('#/lib/orders.server')
+        const { getReportHtml, getReportPdf, verifyReportToken } = await import('#/lib/orders.server')
         const {
           findOrderByReportId,
           findPaypalOrderByReportId,
+          findManualOrderByReportId,
+          recordManualReportActivity,
           recordReportActivity,
           recordPaypalReportActivity,
           updateOrder,
@@ -25,7 +27,50 @@ export const Route = createFileRoute('/api/report/$reportId')({
         if (!(await verifyReportToken(params.reportId, token))) return notFound()
 
         const report = await getReportHtml(params.reportId)
-        if (!report) return notFound()
+
+        // If no HTML report exists, serve the recovered PDF using the same access token.
+        if (!report) {
+          const pdf = await getReportPdf(params.reportId)
+          if (!pdf) return notFound()
+
+          const pdfBuffer = new ArrayBuffer(pdf.byteLength)
+          new Uint8Array(pdfBuffer).set(pdf)
+
+          const isDownload = url.searchParams.get('download') === '1'
+          const pdfHeaders: Record<string, string> = {
+            'Content-Type': 'application/pdf',
+            'Content-Disposition': `${isDownload ? 'attachment' : 'inline'}; filename="GeneVin-report-${params.reportId}.pdf"`,
+            'Cache-Control': 'private, no-store',
+            'X-Robots-Tag': 'noindex, nofollow',
+            'X-Content-Type-Options': 'nosniff',
+          }
+
+          // Manual PDF activity is recorded separately from PayPal and Whop.
+          try {
+            const manualOrder = await findManualOrderByReportId(params.reportId)
+
+            if (manualOrder) {
+              await recordManualReportActivity({
+                vin: manualOrder.vin,
+                reportId: params.reportId,
+                type: isDownload ? 'report.downloaded' : 'report.opened',
+                source: 'manual_report_endpoint',
+                occurredAt: new Date().toISOString(),
+                buyerEmail: manualOrder.email,
+                ipAddress: request.headers.get('cf-connecting-ip'),
+                userAgent: request.headers.get('user-agent'),
+                country: request.headers.get('cf-ipcountry'),
+                detail: isDownload
+                  ? 'The manual PDF download endpoint successfully returned the report.'
+                  : 'The manual PDF endpoint successfully returned the report.',
+              })
+            }
+          } catch (error) {
+            console.error('Manual report activity logging failed', error)
+          }
+
+          return new Response(pdfBuffer, { headers: pdfHeaders })
+        }
 
         const headers: Record<string, string> = {
           'Content-Type': 'text/html; charset=utf-8',

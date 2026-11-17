@@ -6,8 +6,9 @@ export const Route = createFileRoute('/faq')({
   head: () => ({
     meta: [
       { title: 'Vehicle History Report FAQs | GeneVin' },
-      { name: 'description', content: 'Find answers to common questions about GeneVin vehicle history reports, VINs, available records, and digital delivery.' },
+      { name: 'description', content: 'Get answers about vehicle history reports, VINs, available accident and title records, report access, and digital delivery.' },
     ],
+    links: [{ rel: 'canonical', href: 'https://genevin.com/faq' }],
   }),
   component: Faq,
 })

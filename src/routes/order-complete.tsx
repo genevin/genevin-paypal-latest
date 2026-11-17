@@ -59,7 +59,7 @@ function OrderComplete() {
       <section className="py-16" style={{ background: '#f6f9fe' }}>
         <div className="container-x">
           <div className="mx-auto max-w-[640px] rounded-xl bg-white p-10 text-center shadow-lg max-sm:p-6">
-            {view.kind === 'loading' && <p className="text-[17px]" role="status">Confirming your payment and retrieving your reportâ€¦</p>}
+            {view.kind === 'loading' && <p className="text-[17px]" role="status">Confirming your payment and retrieving your report…</p>}
             {view.kind === 'done' && (
               <>
                 <p className="text-[17px] leading-7">Thank you for your order. You can open and download your report now. We also emailed you a private link to it.</p>

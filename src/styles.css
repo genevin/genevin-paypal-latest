@@ -5058,3 +5058,102 @@ a:focus-visible {
 }
 /* END GENEVIN CONTACT - GOOGLE MAP */
 
+
+/* GENEVIN HOMEPAGE FIRST-VIEW FIT - DESKTOP ONLY */
+@media (min-width: 1025px) {
+  .home-hero__container {
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+  }
+
+  .home-hero__content > div:first-child {
+    margin-bottom: 5px !important;
+  }
+
+  .home-hero__content h1 {
+    font-size: clamp(32px, 3vw, 40px) !important;
+    line-height: 1.05 !important;
+  }
+
+  .home-hero__description {
+    margin-top: 6px !important;
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+  }
+
+  .home-hero__form {
+    margin-top: 6px !important;
+    padding: 8px !important;
+  }
+
+  .home-hero__recaptcha {
+    margin-top: 5px !important;
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+  }
+
+  .home-hero__trust {
+    margin-top: 5px !important;
+  }
+
+  .home-hero__trust > div > span {
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+  }
+}
+/* END GENEVIN HOMEPAGE FIRST-VIEW FIT */
+
+
+/* GENEVIN DYNAMIC FIRST-VIEW HEIGHT - DESKTOP AND PC */
+@media (min-width: 1025px) {
+  .home-hero {
+    height: max(398px, calc(100svh - 94px - 98px)) !important;
+    min-height: 398px !important;
+    max-height: none !important;
+    overflow: hidden !important;
+  }
+
+  .home-hero__container {
+    height: 100% !important;
+    min-height: 0 !important;
+    align-items: stretch !important;
+  }
+
+  .home-hero__content {
+    align-self: stretch !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+  }
+
+  .home-hero-carousel {
+    height: auto !important;
+    min-height: 0 !important;
+    align-self: stretch !important;
+  }
+
+  .home-partner-logos {
+    height: 98px !important;
+    min-height: 98px !important;
+    flex-shrink: 0 !important;
+  }
+}
+/* END GENEVIN DYNAMIC FIRST-VIEW HEIGHT */
+
+
+/* GENEVIN ORDER-NOW VIEWPORT OVERRIDE - NOV 2026 */
+@media (min-width: 641px) {
+  .home-hero.order-now-hero {
+    box-sizing: border-box !important;
+    height: calc(100svh - 94px) !important;
+    min-height: calc(100svh - 94px) !important;
+    max-height: none !important;
+  }
+
+  .home-hero.order-now-hero > .home-hero__container {
+    height: 100% !important;
+    min-height: 0 !important;
+    align-items: center !important;
+  }
+}
+/* END GENEVIN ORDER-NOW VIEWPORT OVERRIDE */

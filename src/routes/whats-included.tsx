@@ -7,9 +7,10 @@ export const Route = createFileRoute('/whats-included')({
       {
         name: 'description',
         content:
-          'Explore vehicle history information that may be available in a GeneVin report.',
+          'See which vehicle history details may appear in a GeneVin report, including title, accident, odometer, theft, recall, and service records.',
       },
     ],
+    links: [{ rel: 'canonical', href: 'https://genevin.com/whats-included' }],
   }),
   component: WhatsIncluded,
 })

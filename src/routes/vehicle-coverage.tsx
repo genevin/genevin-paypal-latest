@@ -3,13 +3,14 @@
 export const Route = createFileRoute('/vehicle-coverage')({
   head: () => ({
     meta: [
-      { title: 'Vehicle Coverage & VIN Guide | GeneVin' },
+      { title: 'VIN Lookup Guide & Vehicle Coverage | GeneVin' },
       {
         name: 'description',
         content:
-          'Learn where to find your VIN, how to enter it correctly, and what to know about vehicle history report coverage.',
+          'Learn what a vehicle identification number is, where to find your VIN, and how VIN details relate to report coverage.',
       },
     ],
+    links: [{ rel: 'canonical', href: 'https://genevin.com/vehicle-coverage' }],
   }),
   component: VehicleCoverage,
 })

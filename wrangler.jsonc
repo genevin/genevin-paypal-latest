@@ -1,7 +1,38 @@
-{
+﻿{
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "genevin",
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
-  "main": "@tanstack/react-start/server-entry"
+  "main": "@tanstack/react-start/server-entry",
+  "routes": [
+    {
+      "pattern": "genevin.com",
+      "zone_name": "genevin.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.genevin.com",
+      "zone_name": "genevin.com",
+      "custom_domain": true
+    }
+  ],
+  "vars": {
+  "FIREBASE_DATABASE_ID": "myvintech",
+  "FIREBASE_STORAGE_BUCKET": "vehiclepaperpremium-a2bc3.appspot.com",
+  "RESEND_FROM_EMAIL": "reports@genevin.com",
+  "TELEGRAM_CHAT_ID": "-1001592628750"
+},
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true
+    },
+    "traces": {
+      "enabled": false,
+      "head_sampling_rate": 1,
+      "persist": true
+    }
+  }
 }

@@ -3,9 +3,10 @@ import { createFileRoute } from '@tanstack/react-router'
 export const Route = createFileRoute('/about')({
   head: () => ({
     meta: [
-      { title: 'About Us | GeneVin' },
-      { name: 'description', content: 'Learn about GeneVin and our digital vehicle history report service for checking available records associated with a vehicle identification number.' },
+      { title: 'About GeneVin | Vehicle History Report Service' },
+      { name: 'description', content: 'Learn how GeneVin organizes available vehicle history information into digital reports for buyers and sellers.' },
     ],
+    links: [{ rel: 'canonical', href: 'https://genevin.com/about' }],
   }),
   component: About,
 })
@@ -29,7 +30,7 @@ function About() {
           </p>
           <p>
             Our product is designed around clear coverage notes, current-source context where available, and support when a report needs
-            explanation. Whether you are buying or selling,GeneVin helps you take the next step with more information.
+            explanation. Whether you are buying or selling, GeneVin helps you take the next step with more information.
           </p>
         </div>
       </section>

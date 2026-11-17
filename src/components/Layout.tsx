@@ -119,7 +119,7 @@ export function SiteFooter() {
           <h3 className="mb-5 text-[16px] font-bold !text-white">Navigation</h3>
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             <li><Link to="/" className={link}>Home</Link></li>
-            <li><Link to="/order-now" className={link}>Vehicle History Report</Link></li>
+            <li><Link to="/order-now" className={link}>Order Now</Link></li>
             <li><Link to="/how-it-works" className={link}>How It Works</Link></li>
             <li><Link to="/whats-included" className={link}>What's Included</Link></li>
 

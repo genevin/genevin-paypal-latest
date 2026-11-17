@@ -1,4 +1,4 @@
-﻿﻿
+
 import { env as workerEnv } from 'cloudflare:workers'
 
 // Firestore + Cloud Storage over REST (firebase-admin does not run on Cloudflare Workers).
@@ -87,6 +87,7 @@ export type Order = {
   buyerName?: string | null
   vehicle?: string | null
   claimToken?: string | null
+  claimExpiresAt?: string | null
   emailClaimToken?: string | null
   vin: string
   email: string | null
@@ -128,6 +129,7 @@ function decode(doc: any): Order {
     buyerName: str('buyerName'),
     vehicle: str('vehicle'),
     claimToken: str('claimToken'),
+    claimExpiresAt: str('claimExpiresAt'),
     emailClaimToken: str('emailClaimToken'),
     vin: str('vin') ?? '',
     email: str('email'),
@@ -225,7 +227,22 @@ export async function getPaypalCheckoutRequest(
   )
 
   if (res.status === 404) return null
-  if (!res.ok) throw new Error(`PayPal checkout request read failed (${res.status})`)
+
+  if (!res.ok) {
+    const responseBody = await res.text()
+    let detail = 'No error details returned.'
+
+    try {
+      const parsed = JSON.parse(responseBody)
+      detail = String(parsed?.error?.message ?? detail)
+    } catch {
+      detail = responseBody.slice(0, 500) || detail
+    }
+
+    throw new Error(
+      `PayPal checkout request read failed (${res.status}): ${detail.slice(0, 500)}`,
+    )
+  }
 
   const doc: any = await res.json()
   return { request: decodePaypalCheckoutRequest(doc), updateTime: doc.updateTime }
@@ -380,6 +397,8 @@ export async function updatePaypalOrder(
   return true
 }
 
+export const PAYPAL_ORDER_CLAIM_LEASE_MS = 3 * 60_000
+
 /** Atomically claims a PayPal order using Firestore updateTime. */
 export async function claimPaypalOrder(
   paymentId: string,
@@ -395,10 +414,12 @@ export async function claimPaypalOrder(
 
   if (order.status === 'completed' && order.reportId) return false
 
+  const claimExpiry = Date.parse(order.claimExpiresAt ?? '')
+  const fallbackExpiry = Date.now() - Date.parse(order.updatedAt || order.createdAt) > staleAfterMs
   const stale =
     order.status === 'processing' &&
     Boolean(order.claimToken) &&
-    Date.now() - Date.parse(order.updatedAt || order.createdAt) > staleAfterMs
+    (Number.isFinite(claimExpiry) ? Date.now() >= claimExpiry : fallbackExpiry)
 
   const claimable =
     order.status === 'failed' ||
@@ -410,6 +431,7 @@ export async function claimPaypalOrder(
     paymentId,
     {
       claimToken,
+      claimExpiresAt: new Date(Date.now() + staleAfterMs).toISOString(),
       status: 'processing',
       attemptCount: order.attemptCount + 1,
       updatedAt: new Date().toISOString(),
@@ -703,7 +725,10 @@ export async function findPaypalReportActivityByResendEmailId(emailId: string): 
     }),
   })
 
-  if (!res.ok) throw new Error(`PayPal email activity lookup failed (${res.status})`)
+  if (!res.ok) {
+    const errorBody = await res.text()
+    throw new Error(`PayPal email activity lookup failed (${res.status}): ${errorBody}`)
+  }
   const rows: any[] = await res.json()
   const doc = rows.find((row) => row.document)?.document
   return doc ? decodeReportActivity(doc) : null
@@ -750,6 +775,49 @@ export async function loadReportFile(reportId: string): Promise<string | null> {
   if (res.status === 404) return null
   if (!res.ok) throw new Error(`Report read failed (${res.status})`)
   return res.text()
+}
+
+/**
+ * Stores a manually recovered PDF report separately from the existing HTML report
+ * object. The existing saveReportFile/loadReportFile behavior remains unchanged.
+ */
+export async function saveReportPdf(reportId: string, pdf: Uint8Array): Promise<void> {
+  if (!/^[0-9a-f-]{36}$/i.test(reportId)) {
+    throw new Error('Invalid report ID.')
+  }
+  if (!(pdf instanceof Uint8Array) || pdf.byteLength === 0) {
+    throw new Error('A non-empty PDF file is required.')
+  }
+
+  // Copy into a standalone ArrayBuffer so it is accepted as Fetch BodyInit.
+  const pdfBuffer = new ArrayBuffer(pdf.byteLength)
+  new Uint8Array(pdfBuffer).set(pdf)
+
+  const res = await api(
+    `https://storage.googleapis.com/upload/storage/v1/b/${encodeURIComponent(bucket())}/o?uploadType=media&name=${encodeURIComponent(`whop-reports/${reportId}.pdf`)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/pdf' },
+      body: pdfBuffer,
+    },
+  )
+  if (!res.ok) throw new Error(`PDF report storage failed (${res.status})`)
+}
+
+/**
+ * Loads a manually recovered PDF report. Returns null when no PDF object exists.
+ */
+export async function loadReportPdf(reportId: string): Promise<Uint8Array | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(reportId)) {
+    throw new Error('Invalid report ID.')
+  }
+
+  const res = await api(
+    `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket())}/o/${encodeURIComponent(`whop-reports/${reportId}.pdf`)}?alt=media`,
+  )
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`PDF report read failed (${res.status})`)
+  return new Uint8Array(await res.arrayBuffer())
 }
 
 // ---------- manual admin report orders (separate from paid Whop orders) ----------
@@ -838,6 +906,62 @@ export async function updateManualOrder(
   return true
 }
 
+const MANUAL_ACTIVITY_COLLECTION = 'manual_report_activity'
+
+export async function findManualOrderByReportId(reportId: string): Promise<ManualOrder | null> {
+  const res = await api(`${docsBase()}:runQuery`, {
+    method: 'POST',
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: MANUAL_COLLECTION }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: 'reportId' },
+            op: 'EQUAL',
+            value: { stringValue: reportId },
+          },
+        },
+        limit: 1,
+      },
+    }),
+  })
+
+  if (!res.ok) throw new Error(`Manual report lookup failed (${res.status})`)
+
+  const rows: any[] = await res.json()
+  const doc = rows.find((row) => row.document)?.document
+  return doc ? decodeManualOrder(doc) : null
+}
+
+export type ManualReportActivity = {
+  vin: string
+  reportId: string
+  type: string
+  source: string
+  occurredAt: string
+  buyerEmail: string
+  ipAddress: string | null
+  userAgent: string | null
+  country: string | null
+  detail: string
+}
+
+export async function recordManualReportActivity(
+  activity: ManualReportActivity,
+): Promise<void> {
+  const documentId = crypto.randomUUID()
+  const res = await api(
+    `${docsBase()}/${MANUAL_ACTIVITY_COLLECTION}?documentId=${encodeURIComponent(documentId)}`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        fields: encode(activity as unknown as Record<string, unknown>),
+      }),
+    },
+  )
+
+  if (!res.ok) throw new Error(`Manual report activity write failed (${res.status})`)
+}
 /** Read a bounded list of the newest Whop orders for the internal tracking page. */
 export async function listRecentOrders(limit = 50): Promise<Order[]> {
   const safeLimit = Math.min(50, Math.max(1, Math.trunc(limit) || 50))

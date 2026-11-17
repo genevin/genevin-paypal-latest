@@ -3,13 +3,14 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 export const Route = createFileRoute('/how-it-works')({
   head: () => ({
     meta: [
-      { title: 'How It Works | GeneVin Vehicle History Reports' },
+      { title: 'How to Get a Vehicle History Report | GeneVin' },
       {
         name: 'description',
         content:
-          'Learn how to order a GeneVin vehicle history report, from entering your VIN to receiving your report electronically.',
+          'See how to request a GeneVin vehicle history report: enter your VIN, complete checkout, and receive your digital report.',
       },
     ],
+    links: [{ rel: 'canonical', href: 'https://genevin.com/how-it-works' }],
   }),
   component: HowItWorks,
 })

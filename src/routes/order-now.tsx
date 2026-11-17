@@ -6,8 +6,9 @@ export const Route = createFileRoute('/order-now')({
   head: () => ({
     meta: [
       { title: 'Order a Vehicle History Report | GeneVin' },
-      { name: 'description', content: 'Request a GeneVin vehicle history report by entering a vehicle identification number and reviewing the available order options.' },
+      { name: 'description', content: 'Start your GeneVin vehicle history report by entering a VIN and checking the available report options for your vehicle.' },
     ],
+    links: [{ rel: 'canonical', href: 'https://genevin.com/order-now' }],
   }),
   component: OrderNow,
 })

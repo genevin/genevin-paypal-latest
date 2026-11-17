@@ -6,9 +6,11 @@ import { SUPPORT_EMAIL } from '#/lib/site'
 export const Route = createFileRoute('/download-report')({
   head: () => ({
     meta: [
-      { title: 'Download Your Vehicle History Report | GeneVin' },
-      { name: 'description', content: 'Find help accessing your GeneVin vehicle history report using the information associated with your order.' },
+      { title: 'Access Your GeneVin Vehicle History Report | GeneVin' },
+      { name: 'description', content: 'Access a completed GeneVin vehicle history report or request a fresh report link using your VIN and purchase email.' },
+      { name: 'robots', content: 'noindex, follow' },
     ],
+    links: [{ rel: 'canonical', href: 'https://genevin.com/download-report' }],
   }),
   component: Download,
 })

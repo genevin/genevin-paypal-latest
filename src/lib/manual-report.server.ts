@@ -2,10 +2,10 @@ import { env as workerEnv } from 'cloudflare:workers'
 import {
   createManualOrder,
   getManualOrder,
-  saveReportFile,
+  saveReportFile, saveReportPdf,
   updateManualOrder,
 } from './db.server'
-import { emailManualReport, reportLink } from './orders.server'
+import { emailManualReport, emailManualReportPdf, reportLink } from './orders.server'
 import { checkVehicle, fetchReportHtml, parseVin } from './provider.server'
 
 function env() {
@@ -109,6 +109,233 @@ async function notifyManualReportTelegram(input: {
   }
 }
 
+
+// Handles administrator-uploaded PDF recovery without calling the report provider.
+async function handleManualReportRecoveryRequest(
+  request: Request,
+  origin: string,
+): Promise<Response> {
+  const expectedSecret = env().MANUAL_REPORT_ADMIN_SECRET as string | undefined
+
+  if (!expectedSecret || expectedSecret.length < 32) {
+    return json({ ok: false, message: 'Admin access is not configured.' }, 503)
+  }
+
+  const MAX_REQUEST_SIZE = 21 * 1024 * 1024
+  const contentLength = Number(request.headers.get('content-length') ?? 0)
+
+  if (contentLength > MAX_REQUEST_SIZE) {
+    return json({ ok: false, message: 'The upload request exceeds the 21 MB limit.' }, 413)
+  }
+
+  if (!request.body) {
+    return json({ ok: false, message: 'The upload body is missing.' }, 400)
+  }
+
+  let form: FormData
+
+  try {
+    const reader = request.body.getReader()
+    const chunks: Uint8Array[] = []
+    let totalBytes = 0
+
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+
+      totalBytes += value.byteLength
+
+      if (totalBytes > MAX_REQUEST_SIZE) {
+        await reader.cancel()
+        return json({ ok: false, message: 'The upload request exceeds the 21 MB limit.' }, 413)
+      }
+
+      chunks.push(value)
+    }
+
+    const body = new Uint8Array(totalBytes)
+    let offset = 0
+
+    for (const chunk of chunks) {
+      body.set(chunk, offset)
+      offset += chunk.byteLength
+    }
+
+    const boundedRequest = new Request(request.url, {
+      method: 'POST',
+      headers: request.headers,
+      body,
+    })
+
+    form = await boundedRequest.formData()
+  } catch {
+    return json({ ok: false, message: 'Invalid multipart upload.' }, 400)
+  }
+
+  if (!constantTimeEqual(form.get('adminSecret'), expectedSecret)) {
+    return json({ ok: false, message: 'Invalid admin code.' }, 403)
+  }
+
+  let vin: string
+
+  try {
+    vin = parseVin(form.get('vin'))
+  } catch (error) {
+    return json({
+      ok: false,
+      message: error instanceof Error ? error.message : 'Enter a valid VIN.',
+    }, 400)
+  }
+
+  const provider = form.get('provider')
+
+  if (provider !== 'autocheck' && provider !== 'carfax') {
+    return json({ ok: false, message: 'Invalid report provider.' }, 400)
+  }
+
+  const file = form.get('reportPdf')
+
+  if (!(file instanceof File)) {
+    return json({ ok: false, message: 'Select a PDF report file.' }, 400)
+  }
+
+  const MAX_PDF_SIZE = 20 * 1024 * 1024
+
+  if (file.size === 0 || file.size > MAX_PDF_SIZE) {
+    return json({
+      ok: false,
+      message: 'The PDF must be larger than 0 bytes and no larger than 20 MB.',
+    }, 413)
+  }
+
+  if (file.type !== 'application/pdf') {
+    return json({ ok: false, message: 'Only PDF files are accepted.' }, 400)
+  }
+
+  let pdf: Uint8Array
+
+  try {
+    pdf = new Uint8Array(await file.arrayBuffer())
+  } catch {
+    return json({ ok: false, message: 'The PDF file could not be read.' }, 400)
+  }
+
+  const signature = new TextDecoder().decode(pdf.subarray(0, 5))
+
+  if (signature !== '%PDF-') {
+    return json({ ok: false, message: 'The uploaded file is not a valid PDF.' }, 400)
+  }
+
+  let existing
+
+  try {
+    existing = await getManualOrder(vin)
+  } catch {
+    return json({ ok: false, message: 'The manual order database is unavailable.' }, 503)
+  }
+
+  if (!existing) {
+    return json({ ok: false, message: 'No existing manual order was found for this VIN.' }, 404)
+  }
+
+  if (existing.order.status !== 'failed' || existing.order.reportId) {
+    return json({
+      ok: false,
+      message: 'Recovery is only allowed for failed orders without an existing report ID.',
+    }, 409)
+  }
+
+  if (existing.order.provider !== provider) {
+    return json({
+      ok: false,
+      message: 'The selected provider does not match the existing manual order.',
+    }, 409)
+  }
+
+  const email = existing.order.email
+
+  if (!validEmail(email)) {
+    return json({
+      ok: false,
+      message: 'The existing customer email address is invalid.',
+    }, 422)
+  }
+
+  const reportId = crypto.randomUUID()
+  const now = new Date().toISOString()
+
+  try {
+    await saveReportPdf(reportId, pdf)
+  } catch (error) {
+    console.error('[manual-report] PDF recovery storage failed', vin, error)
+    return json({
+      ok: false,
+      message: 'The PDF could not be saved. The existing order remains unchanged.',
+    }, 503)
+  }
+
+  let markedCompleted: boolean
+
+  try {
+    markedCompleted = await updateManualOrder(vin, {
+      status: 'completed',
+      reportId,
+      completedAt: now,
+      updatedAt: now,
+      lastError: null,
+      emailStatus: 'pending',
+    })
+  } catch (error) {
+    console.error('[manual-report] PDF recovery order update failed', vin, error)
+    markedCompleted = false
+  }
+
+  if (!markedCompleted) {
+    return json({
+      ok: false,
+      message: 'The PDF was stored, but the order status could not be updated. Review the order before retrying.',
+    }, 503)
+  }
+
+  const reportUrl = await reportLink(origin, reportId)
+  let emailSent = false
+
+  try {
+    await emailManualReportPdf(origin, vin, email, reportId)
+    emailSent = true
+  } catch (error) {
+    console.error('[manual-report] Recovered PDF customer email failed', vin, error)
+  }
+
+  await updateManualOrder(vin, {
+    emailStatus: emailSent ? 'sent' : 'failed',
+    updatedAt: new Date().toISOString(),
+  }).catch((error) => {
+    console.error('[manual-report] PDF recovery email status update failed', vin, error)
+    return false
+  })
+
+  await notifyManualReportTelegram({
+    name: existing.order.name,
+    email,
+    vin,
+    provider,
+    reportUrl,
+    reused: false,
+    emailSent,
+  })
+
+  return json({
+    ok: true,
+    status: 'completed',
+    recovered: true,
+    emailSent,
+    reportUrl,
+    message: emailSent
+      ? 'The recovered PDF was saved and emailed to the customer. No new provider report was purchased.'
+      : 'The recovered PDF was saved, but the customer email could not be sent. The report link is available.',
+  })
+}
 export async function handleManualReportRequest(request: Request): Promise<Response> {
   if (request.method !== 'POST') {
     return json({ ok: false, message: 'This request method is not allowed.' }, 405)
@@ -117,11 +344,20 @@ export async function handleManualReportRequest(request: Request): Promise<Respo
   const requestOrigin = new URL(request.url).origin
   if (
     request.headers.get('origin') !== requestOrigin
-    || !request.headers.get('content-type')?.toLowerCase().startsWith('application/json')
+
   ) {
     return json({ ok: false, message: 'Request not permitted.' }, 403)
   }
 
+  const contentType = request.headers.get('content-type')?.toLowerCase() ?? ''
+
+  if (contentType.startsWith('multipart/form-data')) {
+    return handleManualReportRecoveryRequest(request, requestOrigin)
+  }
+
+  if (!contentType.startsWith('application/json')) {
+    return json({ ok: false, message: 'Request not permitted.' }, 403)
+  }
   const contentLength = Number(request.headers.get('content-length') ?? 0)
   if (contentLength > 8192) {
     return json({ ok: false, message: 'The request is too large.' }, 413)

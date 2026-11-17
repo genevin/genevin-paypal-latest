@@ -5,10 +5,26 @@ import { CtaBand, FEATURES, PricingCard, TrustRow, VinForm } from '#/components/
 export const Route = createFileRoute('/')({
   head: () => ({
     meta: [
-      { title: 'Vehicle History Reports and VIN Check | GeneVin' },
-      { property: 'og:title', content: 'Vehicle History Reports and VIN Check | GeneVin' },
-      { property: 'og:image', content: 'https://genevin.whop.site/hero.png' },
+      {
+        title: 'Vehicle History Report & VIN Check | GeneVin',
+      },
+      {
+        name: 'description',
+        content:
+          'Get a GeneVin vehicle history report with available title, accident, odometer, theft, recall, and service records for your VIN.',
+      },
+      { property: 'og:type', content: 'website' },
+      { property: 'og:title', content: 'Vehicle History Report & VIN Check | GeneVin' },
+      {
+        property: 'og:description',
+        content:
+          'Review available vehicle history records before buying or selling a vehicle with a GeneVin report.',
+      },
+      { property: 'og:url', content: 'https://genevin.com/' },
+      { property: 'og:image', content: 'https://genevin.com/hero.png' },
+      { name: 'twitter:card', content: 'summary_large_image' },
     ],
+    links: [{ rel: 'canonical', href: 'https://genevin.com/' }],
   }),
   component: Home,
 })
@@ -228,9 +244,9 @@ function Home() {
             </div>
 
             <h1 className="text-center text-[52px] font-bold leading-[1.1] max-lg:text-[44px] max-md:text-[32px]">
-              <span style={{ color: '#39A9E8' }}>Know</span>{' '}
-              <span style={{ color: 'var(--navy)' }}>before you</span>{' '}
-              <span style={{ color: '#F4C542' }}>buy</span><span style={{ color: 'var(--navy)' }}>.</span>
+              <span style={{ color: '#39A9E8' }}>Check</span>{' '}
+              <span style={{ color: 'var(--navy)' }}>vehicle history</span>{' '}
+              <span style={{ color: '#F4C542' }}>before you buy</span><span style={{ color: 'var(--navy)' }}>.</span>
             </h1>
 
             <p className="home-hero__description mt-5 w-full rounded-2xl border border-white/80 bg-white/85 px-5 py-3 text-center text-[14px] font-bold leading-6 text-[var(--navy)] shadow-sm backdrop-blur-md max-sm:px-4 max-sm:text-[13px]">

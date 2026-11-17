@@ -4,12 +4,13 @@ import { PricingCard } from '#/components/Shared'
 export const Route = createFileRoute('/pricing')({
   head: () => ({
     meta: [
-      { title: 'Vehicle History Report Pricing | GeneVin' },
+      { title: 'Vehicle History Report Cost & Pricing | GeneVin' },
       {
         name: 'description',
-        content: 'Compare GeneVin with CARFAX, AutoCheck, and InstaVIN. Explore vehicle history report features and pricing.',
+        content: 'Review GeneVin vehicle history report pricing and compare available report features before placing an order.',
       },
     ],
+    links: [{ rel: 'canonical', href: 'https://genevin.com/pricing' }],
   }),
   component: Pricing,
 })

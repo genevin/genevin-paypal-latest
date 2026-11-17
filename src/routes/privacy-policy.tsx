@@ -6,9 +6,10 @@ export const Route = createFileRoute('/privacy-policy')({
       { title: 'Privacy Policy | GeneVin' },
       {
         name: 'description',
-        content: 'Learn how GeneVin collects, uses, and protects information when you use our website and vehicle history report services.',
+        content: 'Read how GeneVin handles personal information, VIN submissions, order details, and data used to provide vehicle history reports.',
       },
     ],
+    links: [{ rel: 'canonical', href: 'https://genevin.com/privacy-policy' }],
   }),
   component: PrivacyPolicy,
 })

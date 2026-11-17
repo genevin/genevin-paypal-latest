@@ -5,9 +5,10 @@ import { SUPPORT_EMAIL } from '#/lib/site'
 export const Route = createFileRoute('/contact')({
   head: () => ({
     meta: [
-      { title: 'Contact Support | GeneVin' },
-      { name: 'description', content: 'Contact GeneVin support for help with a vehicle history report, an order, or report delivery.' },
+      { title: 'Contact GeneVin Support | Vehicle History Reports' },
+      { name: 'description', content: 'Contact GeneVin for help with vehicle history reports, orders, VIN submissions, or digital report delivery.' },
     ],
+    links: [{ rel: 'canonical', href: 'https://genevin.com/contact' }],
   }),
   component: Contact,
 })
