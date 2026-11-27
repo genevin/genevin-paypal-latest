@@ -19,6 +19,7 @@
   "vars": {
   "FIREBASE_DATABASE_ID": "myvintech",
   "FIREBASE_STORAGE_BUCKET": "vehiclepaperpremium-a2bc3.appspot.com",
+  "PAYPAL_WEBHOOK_ID": "5NJ71929M9605183T",
   "RESEND_FROM_EMAIL": "reports@genevin.com",
   "TELEGRAM_CHAT_ID": "-1001592628750"
 },

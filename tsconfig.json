@@ -26,5 +26,5 @@
     "noUncheckedSideEffectImports": true
   }
 ,
-  "exclude": ["new", "node_modules", "dist", "backup-before-paypal-cleanup"]
+  "exclude": ["new", "node_modules", "dist", "backup-before-paypal-cleanup", "backup-before-paypal-resend-protection-20261124-143852", "backup-before-paypal-idempotency-20261124", "backup-before-encoding-and-button-fix-20261123-193759", "backup-payment-cleanup-20261123-194051"]
 }

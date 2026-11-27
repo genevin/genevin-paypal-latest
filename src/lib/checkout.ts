@@ -14,6 +14,13 @@ export const previewVehicle = createServerFn({ method: 'POST' })
     }
   })
 
+/** Returns the public PayPal application client ID for the browser SDK. */
+export const getPaypalPublicClientId = createServerFn({ method: 'GET' })
+  .handler(async () => {
+    const { getPaypalPublicClientId: readClientId } = await import('./orders.server')
+    return readClientId()
+  })
+
 /** Creates the PayPal order only after the customer completes the order summary form. */
 export const createPaypalVinCheckout = createServerFn({ method: 'POST' })
   .validator((data: { vin: string; requestId: string; customer: { firstName: string; lastName: string; email: string; phone: string } }) => ({
@@ -47,6 +54,14 @@ export const createPaypalVinCheckout = createServerFn({ method: 'POST' })
     } catch (e) {
       return { ok: false as const, error: e instanceof Error ? e.message : 'Could not start PayPal checkout.' }
     }
+  })
+
+
+/** Returns the public PayPal client ID required by the browser JavaScript SDK. */
+export const getPaypalSdkConfig = createServerFn({ method: 'GET' })
+  .handler(async () => {
+    const { getPaypalPublicClientId } = await import('./orders.server')
+    return { clientId: getPaypalPublicClientId() }
   })
 
 /** Called after PayPal redirects the buyer back with the PayPal order ID. */

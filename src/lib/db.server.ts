@@ -282,7 +282,17 @@ export async function updatePaypalCheckoutRequest(
     },
   )
 
-  if (res.status === 409 || res.status === 400 || res.status === 412) return false
+  if (res.status === 409 || res.status === 412) return false
+
+  if (res.status === 400) {
+    const errorBody = await res.json().catch(() => null)
+    const errorStatus = String(errorBody?.error?.status ?? '').toUpperCase()
+
+    if (errorStatus === 'FAILED_PRECONDITION') return false
+
+    throw new Error(`PayPal checkout request update failed (${res.status}): ${errorStatus || 'Invalid request'}`)
+  }
+
   if (!res.ok) throw new Error(`PayPal checkout request update failed (${res.status})`)
   return true
 }
@@ -476,6 +486,7 @@ export async function claimPaypalEmailRetry(
     !order.emailStatus ||
     order.emailStatus === 'missing_recipient' ||
     order.emailStatus === 'failed' ||
+    order.emailStatus === 'sent' ||
     staleSending
 
   if (!claimable) return false
@@ -595,7 +606,6 @@ export async function findCompletedOrder(vin: string, email: string): Promise<Or
 }
 
 // ---------- report delivery and access activity ----------
-
 
 const PAYPAL_ACTIVITY_COLLECTION = 'paypal_report_activity'
 const ACTIVITY_COLLECTION = 'whop_report_activity'

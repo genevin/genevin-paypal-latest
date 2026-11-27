@@ -1,6 +1,6 @@
-﻿import { WhopClient } from '@whop/sdk'
+import { WhopClient } from '@whop/sdk'
 import { env as workerEnv } from 'cloudflare:workers'
-import { createPaypalCheckoutRequest, getPaypalCheckoutRequest, claimPaypalCheckoutRequest, completePaypalCheckoutRequest, PAYPAL_ORDER_CLAIM_LEASE_MS, claimPaypalEmailRetry, claimPaypalOrder, createOrder, createPaypalOrder, findCompletedOrder, findCompletedPaypalOrder, getOrder, getPaypalOrder, loadReportFile, loadReportPdf, recordPaypalReportActivity, recordReportActivity, saveReportFile, updateOrder, updatePaypalOrder, updatePaypalOrderIfClaimed, updatePaypalOrderIfEmailClaimed, type Order } from './db.server'
+import { createPaypalCheckoutRequest, getPaypalCheckoutRequest, claimPaypalCheckoutRequest, completePaypalCheckoutRequest, PAYPAL_ORDER_CLAIM_LEASE_MS, claimPaypalOrder, createOrder, createPaypalOrder, findCompletedOrder, findCompletedPaypalOrder, getOrder, getPaypalOrder, loadReportFile, loadReportPdf, recordPaypalReportActivity, recordReportActivity, saveReportFile, updateOrder, updatePaypalOrder, updatePaypalOrderIfClaimed, claimPaypalEmailRetry, updatePaypalOrderIfEmailClaimed, type Order } from './db.server'
 import { fetchReportHtml, parseVin } from './provider.server'
 
 const SUPPORT_EMAIL = 'admin@genevin.com'
@@ -8,6 +8,13 @@ const SITE_URL = 'https://genevin.com'
 
 function env() {
   return workerEnv as any
+}
+
+/** Returns the public PayPal client ID for initializing the browser SDK. */
+export function getPaypalPublicClientId(): string {
+  const clientId = String(env().PAYPAL_CLIENT_ID ?? '').trim()
+  if (!clientId) throw new Error('PayPal checkout is not configured.')
+  return clientId
 }
 
 export function whop() {
@@ -473,12 +480,11 @@ function emailHtml(vin: string, link: string) {
   </div>`
 }
 
-async function sendReportDeliveryEmail(origin: string, vin: string, email: string | null, reportId: string, idempotencyKey?: string, ccSupport = false): Promise<string | null> {
+async function sendReportDeliveryEmail(origin: string, vin: string, email: string | null, reportId: string, idempotencyKey?: string): Promise<string | null> {
   const link = await reportLink(origin, reportId)
   if (!email) throw new Error('Buyer email is unavailable')
   const emailId = await sendEmail({
     to: [email],
-    ...(ccSupport ? { cc: [SUPPORT_EMAIL] } : {}),
     subject: `Your GeneVin vehicle history report (${vin})`,
     html: emailHtml(vin, link),
     idempotencyKey,
@@ -487,7 +493,7 @@ async function sendReportDeliveryEmail(origin: string, vin: string, email: strin
   return email ? emailId : null
 }
 
-async function sendSupportReportCopy(origin: string, vin: string, email: string | null, reportId: string, reportHtml: string): Promise<void> {
+async function sendSupportReportCopy(origin: string, vin: string, email: string | null, reportId: string, reportHtml: string, idempotencyKey?: string): Promise<void> {
   const link = await reportLink(origin, reportId)
   const b64 = btoa(binary(reportHtml))
   await sendEmail({
@@ -495,6 +501,7 @@ async function sendSupportReportCopy(origin: string, vin: string, email: string 
     subject: `Report delivered: ${vin}${email ? ` (${email})` : ''}`,
     html: `<p>Report for VIN <strong>${vin}</strong> was delivered to ${email ?? 'no email on file'}.</p><p><a href="${link}">Open report</a></p>`,
     attachments: [{ filename: `GeneVin-report-${vin}.html`, content: b64 }],
+    idempotencyKey,
   })
 }
 
@@ -838,83 +845,14 @@ export async function fulfillPaypalPayment(orderId: string, origin: string): Pro
     }
 
     if (stored.status === 'completed' && stored.reportId) {
+      // A repeated PayPal webhook must never trigger another customer email.
+      // If the first Resend request had an ambiguous outcome, use the manual
+      // recovery flow after checking Resend rather than automatically retrying.
       const buyerEmail = payment.email ?? stored.email
-
-      if (
-        buyerEmail &&
-        (
-          !stored.emailStatus ||
-          stored.emailStatus === 'missing_recipient' ||
-          stored.emailStatus === 'failed' ||
-          stored.emailStatus === 'sending'
-        )
-      ) {
-        const emailClaimToken = crypto.randomUUID()
-        const emailClaimed = await claimPaypalEmailRetry(paymentId, emailClaimToken)
-
-        if (emailClaimed) {
-          const sentAt = new Date().toISOString()
-
-          try {
-            const resendEmailId = await sendReportDeliveryEmail(
-              origin,
-              payment.vin,
-              buyerEmail,
-              stored.reportId,
-              `paypal-report-delivery/${paymentId}`,
-              true,
-            )
-
-            const emailSaved = await updatePaypalOrderIfEmailClaimed(paymentId, emailClaimToken, {
-              email: buyerEmail,
-              emailStatus: 'sent',
-              deliveryStatus: 'unknown',
-              resendEmailId,
-              emailSentAt: sentAt,
-              emailDeliveredAt: null,
-              emailOpenedAt: null,
-              emailClickedAt: null,
-              updatedAt: sentAt,
-            })
-
-            if (emailSaved && resendEmailId) {
-              try {
-                await recordPaypalReportActivity({
-                  paymentId,
-                  reportId: stored.reportId,
-                  type: 'email.sent',
-                  source: 'resend_api',
-                  occurredAt: sentAt,
-                  buyerEmail,
-                  resendEmailId,
-                  detail: resendEmailId,
-                }, resendEmailId)
-              } catch (activityError) {
-                console.error('PayPal email activity logging failed', paymentId, activityError)
-              }
-            }
-          } catch (emailError) {
-            console.error('PayPal completed order email retry failed', paymentId, emailError)
-
-            try {
-              await updatePaypalOrderIfEmailClaimed(paymentId, emailClaimToken, {
-                email: buyerEmail,
-                emailStatus: 'failed',
-                deliveryStatus: 'not_delivered',
-                updatedAt: new Date().toISOString(),
-              })
-            } catch (statusError) {
-              console.error('PayPal email failure status update failed', paymentId, statusError)
-            }
-          }
-        }
-      } else if (buyerEmail && !stored.email) {
+      if (buyerEmail && !stored.email) {
         await updatePaypalOrder(
           paymentId,
-          {
-            email: buyerEmail,
-            updatedAt: new Date().toISOString(),
-          },
+          { email: buyerEmail, updatedAt: new Date().toISOString() },
           existing.updateTime,
         )
       }
@@ -1029,7 +967,6 @@ export async function fulfillPaypalPayment(orderId: string, origin: string): Pro
           info.email,
           reportId,
           `paypal-report-delivery/${paymentId}`,
-          true,
         )
         customerEmailSent = true
         emailSentAt = new Date().toISOString()
@@ -1080,7 +1017,10 @@ export async function fulfillPaypalPayment(orderId: string, origin: string): Pro
     }
 
     try {
-      await sendSupportReportCopy(origin, payment.vin, info.email, reportId, html)
+      await sendSupportReportCopy(
+        origin, payment.vin, info.email, reportId, html,
+        `paypal-report-admin-copy/${paymentId}`,
+      )
     } catch (supportEmailError) {
       console.error('PayPal support report copy email failed', paymentId, supportEmailError)
     }
@@ -1202,15 +1142,27 @@ export async function resendByVinEmail(rawVin: string, email: string, origin: st
   const updateOrderForPayment = isPaypal ? updatePaypalOrder : updateOrder
   const recordActivityForPayment = isPaypal ? recordPaypalReportActivity : recordReportActivity
 
+  let emailClaimToken: string | null = null
+
+  if (isPaypal) {
+    emailClaimToken = crypto.randomUUID()
+
+    const claimed = await claimPaypalEmailRetry(order.paymentId, emailClaimToken)
+
+    if (!claimed) return
+  }
+
   let resendEmailId: string | null
   let emailSentAt: string
 
   try {
     resendEmailId = await sendEmail({
       to: [addr],
-      cc: [SUPPORT_EMAIL],
       subject: `Your GeneVin vehicle history report (${vin})`,
       html: emailHtml(vin, await reportLink(origin, order.reportId)),
+      ...(isPaypal && emailClaimToken
+        ? { idempotencyKey: emailClaimToken }
+        : {}),
     })
     emailSentAt = new Date().toISOString()
   } catch (error) {
@@ -1220,10 +1172,17 @@ export async function resendByVinEmail(rawVin: string, email: string, origin: st
     console.error('Report resend email failed', order.paymentId, error)
 
     try {
-      await updateOrderForPayment(order.paymentId, {
-        emailStatus: 'failed',
-        deliveryStatus: 'not_delivered',
-      })
+      if (isPaypal && emailClaimToken) {
+        await updatePaypalOrderIfEmailClaimed(order.paymentId, emailClaimToken, {
+          emailStatus: 'failed',
+          deliveryStatus: 'not_delivered',
+        })
+      } else {
+        await updateOrderForPayment(order.paymentId, {
+          emailStatus: 'failed',
+          deliveryStatus: 'not_delivered',
+        })
+      }
     } catch (statusError) {
       console.error('Report resend failure status update failed', order.paymentId, statusError)
     }
@@ -1247,15 +1206,21 @@ export async function resendByVinEmail(rawVin: string, email: string, origin: st
 
   // Resend accepted the email. Tracking failures must not relabel it as unsent.
   try {
-    await updateOrderForPayment(order.paymentId, {
+    const emailFields = {
       resendEmailId,
       emailStatus: 'sent',
-      deliveryStatus: 'unknown',
+      deliveryStatus: 'unknown' as const,
       emailSentAt,
       emailDeliveredAt: null,
       emailOpenedAt: null,
       emailClickedAt: null,
-    })
+    }
+
+    if (isPaypal && emailClaimToken) {
+      await updatePaypalOrderIfEmailClaimed(order.paymentId, emailClaimToken, emailFields)
+    } else {
+      await updateOrderForPayment(order.paymentId, emailFields)
+    }
   } catch (statusError) {
     console.error('Report resend status update failed after email acceptance', order.paymentId, statusError)
   }
