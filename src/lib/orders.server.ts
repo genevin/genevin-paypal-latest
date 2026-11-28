@@ -480,11 +480,12 @@ function emailHtml(vin: string, link: string) {
   </div>`
 }
 
-async function sendReportDeliveryEmail(origin: string, vin: string, email: string | null, reportId: string, idempotencyKey?: string): Promise<string | null> {
+async function sendReportDeliveryEmail(origin: string, vin: string, email: string | null, reportId: string, idempotencyKey?: string, ccSupport = false): Promise<string | null> {
   const link = await reportLink(origin, reportId)
   if (!email) throw new Error('Buyer email is unavailable')
   const emailId = await sendEmail({
     to: [email],
+    ...(ccSupport ? { cc: [SUPPORT_EMAIL] } : {}),
     subject: `Your GeneVin vehicle history report (${vin})`,
     html: emailHtml(vin, link),
     idempotencyKey,
@@ -967,6 +968,7 @@ export async function fulfillPaypalPayment(orderId: string, origin: string): Pro
           info.email,
           reportId,
           `paypal-report-delivery/${paymentId}`,
+          true,
         )
         customerEmailSent = true
         emailSentAt = new Date().toISOString()
