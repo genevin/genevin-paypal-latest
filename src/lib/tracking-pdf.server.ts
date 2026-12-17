@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib'
-import type { ManualOrder, Order, ReportActivity } from './db.server'
+import type { ManualOrder, ManualPaymentOrder, Order, ReportActivity } from './db.server'
 
 type EvidenceInput = {
   kind: 'whop' | 'paypal' | 'manual'
@@ -360,6 +360,87 @@ function addActivities(writer: PdfWriter, activities: ReportActivity[]) {
       ['User agent', a.userAgent],
     ])
   })
+}
+
+export async function createManualPaymentOrderPdf(input: {
+  order: ManualPaymentOrder
+  generatedAt: string
+}): Promise<Uint8Array> {
+  const order = input.order
+  const customerName = `${order.firstName} ${order.lastName}`.trim()
+  const { doc, writer } = await createDocument(
+    `GeneVin Manual Payment Order - ${order.orderId}`,
+    input.generatedAt,
+  )
+
+  writer.heading(
+    'MANUAL PAYMENT ORDER RECORD',
+    'Checkout request, invoice details, payment verification and digital fulfillment status',
+    date(input.generatedAt),
+  )
+  writer.statusStrip(
+    order.paymentStatus === 'PAID' ? 'PAID' : 'PAYMENT PENDING',
+    'Manual payment',
+    date(order.createdAt),
+  )
+
+  writer.section('Order and Customer Details', 1)
+  writer.infoGrid([
+    ['GeneVin order ID', order.orderId],
+    ['Checkout request ID', order.requestId],
+    ['Customer name', customerName],
+    ['Customer email', order.email],
+    ['Phone number', order.phone],
+    ['Order created', date(order.createdAt)],
+    ['Last updated', date(order.updatedAt)],
+    ['Currency', order.currency],
+  ])
+
+  writer.section('Vehicle and Purchased Product', 2)
+  writer.infoGrid([
+    ['Vehicle', order.vehicle],
+    ['Vehicle identification number (VIN)', order.vin],
+    ['Product', 'GeneVin Vehicle History Report'],
+    ['Report ID', order.reportId],
+  ])
+
+  writer.section('Invoice and Payment Details', 3)
+  writer.infoGrid([
+    ['Invoice status', order.invoiceStatus],
+    ['Invoice sent', date(order.invoiceSentAt)],
+    ['Invoice amount', order.amount ? `${order.amount} ${order.currency}` : null],
+    ['Payment method', order.paymentMethod],
+    ['Payment link', order.paymentLink],
+    ['Payment status', order.paymentStatus],
+    ['Payment confirmed at', date(order.paidAt)],
+  ])
+
+  writer.section('Digital Fulfillment and Delivery', 4)
+  writer.infoGrid([
+    ['Fulfillment status', order.fulfillmentStatus],
+    ['Report ID', order.reportId],
+    ['Customer email status', order.emailStatus],
+    ['Report email sent', date(order.emailSentAt)],
+    ['Report email delivered', date(order.emailDeliveredAt)],
+    ['Completed at', date(order.completedAt)],
+    ['Resend email ID', order.resendEmailId],
+    ['Fulfillment attempts', order.attemptCount],
+  ])
+  if (order.lastError) {
+    writer.section('Recorded Processing Error')
+    writer.paragraph(order.lastError)
+  }
+
+  writer.section('Record Notes', 5)
+  writer.paragraph(
+    'This document is generated from the GeneVin manual payment order record. An invoice being sent does not establish that payment was received. The payment status reflects the verification state recorded by GeneVin.',
+  )
+  writer.paragraph(
+    'This record is not a payment processor receipt, bank statement, or independent proof of settlement. Payment confirmation is represented only when the GeneVin order record has been marked as PAID.',
+  )
+  writer.field('Evidence generated', date(input.generatedAt))
+  writer.footer()
+  return doc.save()
 }
 
 export async function createIndividualEvidencePdf(input: EvidenceInput): Promise<Uint8Array> {

@@ -1,6 +1,7 @@
 import { env as workerEnv } from 'cloudflare:workers'
 import {
   getManualOrder,
+  getManualPaymentOrder,
   getOrder,
   getPaypalOrder,
   listRecentManualPaymentOrders,
@@ -15,7 +16,7 @@ import {
   listRecentPaypalReportActivities,
   listRecentReportActivities,
 } from './db.server'
-import { createIndividualEvidencePdf, createTransactionRecapPdf } from './tracking-pdf.server'
+import { createIndividualEvidencePdf, createManualPaymentOrderPdf, createTransactionRecapPdf } from './tracking-pdf.server'
 import { markManualPaymentPaid, sendManualPaymentInvoice } from './orders.server'
 
 function env() {
@@ -173,6 +174,18 @@ export async function handleTrackingRequest(request: Request): Promise<Response>
         kind: 'paypal', order, activities: matchingActivities, generatedAt,
       })
       return pdfResponse(pdf, `GeneVin-PayPal-Evidence-${safeFilename(paymentId)}.pdf`)
+    }
+
+    if (action === 'individual-manual-payment-pdf') {
+      const orderId = typeof body.orderId === 'string' ? body.orderId.trim() : ''
+      if (!orderId || orderId.length > 256 || /[\u0000-\u001f]/.test(orderId)) {
+        return json({ ok: false, message: 'A valid manual payment order ID is required.' }, 400)
+      }
+      const found = await getManualPaymentOrder(orderId)
+      if (!found) return json({ ok: false, message: 'Manual payment order not found.' }, 404)
+      const generatedAt = new Date().toISOString()
+      const pdf = await createManualPaymentOrderPdf({ order: found.order, generatedAt })
+      return pdfResponse(pdf, `GeneVin-Manual-Payment-Order-${safeFilename(orderId)}.pdf`)
     }
 
     if (action === 'individual-manual-pdf') {
