@@ -1,6 +1,6 @@
 import { WhopClient } from '@whop/sdk'
 import { env as workerEnv } from 'cloudflare:workers'
-import { createPaypalCheckoutRequest, getPaypalCheckoutRequest, claimPaypalCheckoutRequest, completePaypalCheckoutRequest, PAYPAL_ORDER_CLAIM_LEASE_MS, claimPaypalOrder, createOrder, createPaypalOrder, findCompletedOrder, findCompletedPaypalOrder, getOrder, getPaypalOrder, loadReportFile, loadReportPdf, recordPaypalReportActivity, recordReportActivity, saveReportFile, updateOrder, updatePaypalOrder, updatePaypalOrderIfClaimed, claimPaypalEmailRetry, updatePaypalOrderIfEmailClaimed, type Order } from './db.server'
+import { createPaypalCheckoutRequest, getPaypalCheckoutRequest, claimPaypalCheckoutRequest, completePaypalCheckoutRequest, PAYPAL_ORDER_CLAIM_LEASE_MS, claimPaypalOrder, createOrder, createPaypalOrder, findCompletedOrder, findCompletedPaypalOrder, getOrder, getPaypalOrder, loadReportFile, loadReportPdf, recordPaypalReportActivity, recordReportActivity, saveReportFile, updateOrder, updatePaypalOrder, updatePaypalOrderIfClaimed, claimPaypalEmailRetry, updatePaypalOrderIfEmailClaimed, createManualPaymentOrder, findManualPaymentOrderByRequestId, getManualPaymentOrder, updateManualPaymentOrder, claimManualPaymentOrder, updateManualPaymentOrderIfClaimed, type ManualPaymentOrder, type Order } from './db.server'
 import { fetchReportHtml, parseVin } from './provider.server'
 
 const SUPPORT_EMAIL = 'admin@genevin.com'
@@ -541,6 +541,550 @@ async function sendTelegram(text: string) {
   const result = await res.json().catch(() => null) as { ok?: boolean; description?: string } | null
   if (!res.ok || result?.ok !== true) {
     throw new Error(`Telegram failed (${res.status}): ${result?.description ?? 'Unknown Telegram API error'}`)
+  }
+}
+
+/** Creates a pending manual-payment order and notifies the admin after persistence. */
+export async function createManualPaymentCheckoutOrder(input: {
+  requestId: string
+  vin: string
+  vehicle: string
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+}): Promise<{ orderId: string; created: boolean }> {
+  const requestId = input.requestId.trim()
+  const vin = parseVin(input.vin)
+  const firstName = input.firstName.trim()
+  const lastName = input.lastName.trim()
+  const email = input.email.trim().toLowerCase()
+  const phone = input.phone.trim()
+  const vehicle = input.vehicle.trim()
+
+  if (!requestId || !firstName || !lastName || !phone || !vehicle) {
+    throw new Error('Required order details are missing.')
+  }
+
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    throw new Error('A valid customer email address is required.')
+  }
+
+  const existing = await findManualPaymentOrderByRequestId(requestId)
+
+  if (existing) {
+    const matches =
+      existing.requestId === requestId &&
+      existing.vin === vin &&
+      existing.firstName === firstName &&
+      existing.lastName === lastName &&
+      existing.email === email &&
+      existing.phone === phone &&
+      existing.vehicle === vehicle
+
+    if (!matches) {
+      throw new Error('This checkout request has already been used with different order details.')
+    }
+
+    return { orderId: existing.orderId, created: false }
+  }
+
+  const now = new Date().toISOString()
+  const order: ManualPaymentOrder = {
+    orderId: requestId,
+    requestId,
+    vin,
+    vehicle,
+    firstName,
+    lastName,
+    email,
+    phone,
+    amount: null,
+    currency: 'USD',
+    paymentMethod: null,
+    paymentLink: null,
+    invoiceStatus: 'DRAFT',
+    paymentStatus: 'PAYMENT_PENDING',
+    fulfillmentStatus: 'PENDING',
+    reportId: null,
+    lastError: null,
+    emailStatus: null,
+    resendEmailId: null,
+    emailSentAt: null,
+    emailDeliveredAt: null,
+    invoiceSentAt: null,
+    paidAt: null,
+    completedAt: null,
+    attemptCount: 0,
+    claimToken: null,
+    claimExpiresAt: null,
+    emailClaimToken: null,
+    createdAt: now,
+    updatedAt: now,
+  }
+
+  const created = await createManualPaymentOrder(order)
+
+  if (!created) {
+    const concurrentOrder = await findManualPaymentOrderByRequestId(requestId)
+
+    if (!concurrentOrder) {
+      throw new Error('The order already exists but could not be retrieved. Please retry safely.')
+    }
+
+    const matches =
+      concurrentOrder.requestId === requestId &&
+      concurrentOrder.vin === vin &&
+      concurrentOrder.firstName === firstName &&
+      concurrentOrder.lastName === lastName &&
+      concurrentOrder.email === email &&
+      concurrentOrder.phone === phone &&
+      concurrentOrder.vehicle === vehicle
+
+    if (!matches) {
+      throw new Error('This checkout request has already been used with different order details.')
+    }
+
+    return { orderId: concurrentOrder.orderId, created: false }
+  }
+
+  try {
+    await sendTelegram([
+      '<b>New Manual Payment Order</b>',
+      'Status: <b>PAYMENT_PENDING</b>',
+      `Order ID: <code>${esc(requestId)}</code>`,
+      `Customer: ${esc(`${firstName} ${lastName}`)}`,
+      `Email: ${esc(email)}`,
+      `Phone: ${esc(phone)}`,
+      `VIN: <code>${esc(vin)}</code>`,
+      `Vehicle: ${esc(vehicle)}`,
+      'Amount: <b>To be set by admin</b>',
+      'Action: Open the Admin Tracking page to prepare the invoice.',
+    ].join('\n'))
+  } catch (telegramError) {
+    console.error('New manual payment order Telegram notification failed', requestId, telegramError)
+  }
+
+  return { orderId: requestId, created: true }
+}
+
+/** Sends a manual payment invoice to the customer. */
+export async function sendManualPaymentInvoice(input: {
+  orderId: string
+  amount: string
+  paymentMethod: string
+  paymentLink: string
+}): Promise<{ emailId: string | null }> {
+  const orderId = input.orderId.trim()
+  const amount = input.amount.trim()
+  const paymentMethod = input.paymentMethod.trim()
+  const paymentLink = input.paymentLink.trim()
+
+  if (!orderId) throw new Error('Order ID is required.')
+  if (!/^\d{1,6}(?:\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
+    throw new Error('Enter a valid positive USD amount with up to two decimal places.')
+  }
+  if (!paymentMethod || paymentMethod.length > 100) {
+    throw new Error('Enter a valid payment method.')
+  }
+
+  let parsedLink: URL
+  try {
+    parsedLink = new URL(paymentLink)
+  } catch {
+    throw new Error('Enter a valid payment link.')
+  }
+
+  if (parsedLink.protocol !== 'https:' || parsedLink.username || parsedLink.password) {
+    throw new Error('The payment link must use HTTPS.')
+  }
+
+  const current = await getManualPaymentOrder(orderId)
+  if (!current) throw new Error('Manual payment order was not found.')
+
+  const { order, updateTime } = current
+
+  if (order.paymentStatus !== 'PAYMENT_PENDING') {
+    throw new Error('This order is no longer awaiting payment.')
+  }
+  if (order.invoiceStatus === 'SENT') {
+    throw new Error('The invoice has already been sent.')
+  }
+  if (order.emailClaimToken) {
+    throw new Error('An invoice is already being processed for this order.')
+  }
+
+  const claimToken = crypto.randomUUID()
+  const now = new Date().toISOString()
+
+  const claimed = await updateManualPaymentOrder(
+    orderId,
+    {
+      amount,
+      currency: 'USD',
+      paymentMethod,
+      paymentLink,
+      emailClaimToken: claimToken,
+      updatedAt: now,
+    },
+    updateTime,
+  )
+
+  if (!claimed) {
+    throw new Error('The order changed while preparing the invoice. Please reload and try again.')
+  }
+
+  try {
+    const emailId = await sendEmail({
+      to: [order.email],
+      subject: `Payment invoice for your GeneVin vehicle report (${order.vin})`,
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#0b1f3a;line-height:1.6">
+          <h2 style="color:#073f86">Your GeneVin payment invoice</h2>
+          <p>Hello ${esc(order.firstName)},</p>
+          <p>Your vehicle history report order is ready for payment.</p>
+          <p><strong>Order ID:</strong> ${esc(order.orderId)}<br>
+          <strong>VIN:</strong> ${esc(order.vin)}<br>
+          <strong>Vehicle:</strong> ${esc(order.vehicle ?? 'Not specified')}<br>
+          <strong>Payment method:</strong> ${esc(paymentMethod)}<br>
+          <strong>Amount due:</strong> $${esc(amount)} USD</p>
+          <p style="margin:28px 0">
+            <a href="${esc(paymentLink)}" style="display:inline-block;background:#073f86;color:#ffffff;padding:14px 24px;border-radius:8px;text-decoration:none;font-weight:bold;font-family:Arial,sans-serif">
+              Proceed to Payment
+            </a>
+          </p>
+          <p style="font-size:13px;color:#64748b">If the button does not work, copy this link into your browser:<br>
+          <a href="${esc(paymentLink)}">${esc(paymentLink)}</a></p>
+          <p style="font-size:13px;color:#64748b">Your report will be processed after GeneVin confirms your payment.</p>
+          <p style="font-size:13px;color:#64748b">Need help? Reply to this email or contact ${SUPPORT_EMAIL}.</p>
+        </div>
+      `,
+      idempotencyKey: `manual-payment-invoice/${orderId}`,
+    })
+
+    const latest = await getManualPaymentOrder(orderId)
+    if (!latest || latest.order.emailClaimToken !== claimToken) {
+      throw new Error('Invoice was sent, but the order state could not be confirmed. Please check the order before retrying.')
+    }
+
+    const completed = await updateManualPaymentOrder(
+      orderId,
+      {
+        invoiceStatus: 'SENT',
+        invoiceSentAt: new Date().toISOString(),
+        emailClaimToken: null,
+        resendEmailId: emailId,
+        updatedAt: new Date().toISOString(),
+        lastError: null,
+      },
+      latest.updateTime,
+    )
+
+    if (!completed) {
+      throw new Error('Invoice was sent, but its status could not be saved. Please reload the order before retrying.')
+    }
+
+    return { emailId }
+  } catch (error) {
+    const latest = await getManualPaymentOrder(orderId).catch(() => null)
+
+    if (latest?.order.emailClaimToken === claimToken) {
+      await updateManualPaymentOrder(
+        orderId,
+        {
+          emailClaimToken: null,
+          lastError: error instanceof Error ? error.message.slice(0, 300) : 'Invoice email failed.',
+          updatedAt: new Date().toISOString(),
+        },
+        latest.updateTime,
+      ).catch((statusError) => {
+        console.error('Manual payment invoice claim release failed', orderId, statusError)
+      })
+    }
+
+    throw error
+  }
+}
+
+
+/**
+ * Confirms an admin-verified manual payment and starts report fulfillment.
+ * Repeated calls are safe: Firestore status checks and fulfillment claims
+ * prevent a second report from being generated for the same order.
+ */
+export async function markManualPaymentPaid(
+  orderId: string,
+  origin: string,
+): Promise<OrderState> {
+  const normalizedOrderId = orderId.trim()
+  if (!normalizedOrderId) throw new Error('Order ID is required.')
+
+  const current = await getManualPaymentOrder(normalizedOrderId)
+  if (!current) throw new Error('Manual payment order was not found.')
+
+  let order = current.order
+
+  if (order.paymentStatus === 'PAYMENT_PENDING') {
+    if (order.invoiceStatus !== 'SENT') {
+      throw new Error('Send the payment invoice before marking this order as paid.')
+    }
+
+    const paidAt = new Date().toISOString()
+    const markedPaid = await updateManualPaymentOrder(
+      normalizedOrderId,
+      {
+        paymentStatus: 'PAID',
+        paidAt,
+        updatedAt: paidAt,
+        lastError: null,
+      },
+      current.updateTime,
+    )
+
+    if (!markedPaid) {
+      const latest = await getManualPaymentOrder(normalizedOrderId)
+      if (!latest || latest.order.paymentStatus !== 'PAID') {
+        throw new Error('The order changed before payment could be confirmed. Reload tracking and try again.')
+      }
+      order = latest.order
+    } else {
+      const latest = await getManualPaymentOrder(normalizedOrderId)
+      if (!latest) throw new Error('The paid order could not be reloaded.')
+      order = latest.order
+    }
+  } else if (order.paymentStatus !== 'PAID') {
+    throw new Error('This order cannot be marked as paid.')
+  }
+
+  return fulfillManualPaymentOrder(normalizedOrderId, origin)
+}
+
+/**
+ * Generates and emails a report only for an order whose payment was confirmed
+ * by an admin. A Firestore claim serializes concurrent and repeated requests.
+ */
+export async function fulfillManualPaymentOrder(
+  orderId: string,
+  origin: string,
+): Promise<OrderState> {
+  const initial = await getManualPaymentOrder(orderId)
+  if (!initial) throw new Error('Manual payment order was not found.')
+
+  const initialOrder = initial.order
+  if (initialOrder.paymentStatus !== 'PAID') return { status: 'unpaid' }
+
+  if (initialOrder.fulfillmentStatus === 'COMPLETED' && initialOrder.reportId) {
+    return {
+      status: 'completed',
+      reportId: initialOrder.reportId,
+      token: await createReportToken(initialOrder.reportId),
+      vin: initialOrder.vin,
+    }
+  }
+
+  const claimToken = crypto.randomUUID()
+  const claimed = await claimManualPaymentOrder(orderId, claimToken)
+
+  if (!claimed) {
+    const latest = await getManualPaymentOrder(orderId)
+    if (latest?.order.fulfillmentStatus === 'COMPLETED' && latest.order.reportId) {
+      return {
+        status: 'completed',
+        reportId: latest.order.reportId,
+        token: await createReportToken(latest.order.reportId),
+        vin: latest.order.vin,
+      }
+    }
+    if (latest?.order.fulfillmentStatus === 'FAILED') {
+      return {
+        status: 'failed',
+        message: 'Report processing needs attention. Please contact GeneVin support.',
+      }
+    }
+    return { status: 'processing' }
+  }
+
+  const claimedOrder = await getManualPaymentOrder(orderId)
+  if (!claimedOrder || claimedOrder.order.claimToken !== claimToken) {
+    return { status: 'processing' }
+  }
+
+  const order = claimedOrder.order
+  const info: OrderInfo = {
+    paymentId: order.orderId,
+    vin: order.vin,
+    vehicle: order.vehicle ?? '',
+    name: `${order.firstName} ${order.lastName}`.trim(),
+    email: order.email,
+    total: order.amount ? `${order.currency} ${order.amount}` : 'Amount unavailable',
+  }
+
+  let reportId = order.reportId
+  let reportHtml: string | null = null
+
+  try {
+    if (reportId) {
+      reportHtml = await loadReportFile(reportId)
+    }
+
+    if (!reportHtml) {
+      reportHtml = await fetchReportHtml(order.vin)
+      reportId = crypto.randomUUID()
+      await saveReportFile(reportId, `<!-- GeneVin-VIN:${order.vin} -->${reportHtml}`)
+    }
+
+    if (!reportId || !reportHtml) {
+      throw new Error('The generated vehicle report could not be prepared.')
+    }
+
+    const completedAt = new Date().toISOString()
+    const completed = await updateManualPaymentOrderIfClaimed(orderId, claimToken, {
+      fulfillmentStatus: 'COMPLETED',
+      reportId,
+      completedAt,
+      updatedAt: completedAt,
+      claimExpiresAt: null,
+      lastError: null,
+      emailStatus: order.email ? 'sending' : 'missing_recipient',
+    })
+
+    if (!completed) {
+      const latest = await getManualPaymentOrder(orderId)
+      if (latest?.order.fulfillmentStatus === 'COMPLETED' && latest.order.reportId) {
+        return {
+          status: 'completed',
+          reportId: latest.order.reportId,
+          token: await createReportToken(latest.order.reportId),
+          vin: latest.order.vin,
+        }
+      }
+      return { status: 'processing' }
+    }
+
+    let resendEmailId: string | null = null
+    let emailSentAt: string | null = null
+
+    if (order.email) {
+      try {
+        resendEmailId = await sendReportDeliveryEmail(
+          origin,
+          order.vin,
+          order.email,
+          reportId,
+          `manual-payment-report-delivery/${orderId}`,
+          true,
+        )
+        emailSentAt = new Date().toISOString()
+
+        await updateManualPaymentOrderIfClaimed(orderId, claimToken, {
+          emailStatus: 'sent',
+          resendEmailId,
+          emailSentAt,
+          emailDeliveredAt: null,
+          updatedAt: emailSentAt,
+          lastError: null,
+        })
+
+        if (resendEmailId && emailSentAt) {
+          try {
+            await recordReportActivity({
+              paymentId: orderId,
+              reportId,
+              type: 'email.sent',
+              source: 'resend_api',
+              occurredAt: emailSentAt,
+              buyerEmail: order.email,
+              resendEmailId,
+              detail: resendEmailId,
+            }, resendEmailId)
+          } catch (activityError) {
+            console.error('Manual payment email activity logging failed', orderId, activityError)
+          }
+        }
+      } catch (emailError) {
+        const message = emailError instanceof Error
+          ? emailError.message.slice(0, 300)
+          : 'Customer report email failed.'
+
+        console.error('Manual payment customer report email failed', orderId, emailError)
+
+        await updateManualPaymentOrderIfClaimed(orderId, claimToken, {
+          emailStatus: 'failed',
+          lastError: message,
+          updatedAt: new Date().toISOString(),
+        })
+      }
+    }
+
+    try {
+      await sendSupportReportCopy(
+        origin,
+        order.vin,
+        order.email,
+        reportId,
+        reportHtml,
+        `manual-payment-report-admin-copy/${orderId}`,
+      )
+    } catch (supportEmailError) {
+      console.error('Manual payment support report copy failed', orderId, supportEmailError)
+    }
+
+    try {
+      await telegramOrderDelivered(
+        info,
+        await reportLink(origin, reportId),
+        order.paymentMethod ?? 'Manual payment',
+      )
+    } catch (telegramError) {
+      console.error('Manual payment fulfillment Telegram notification failed', orderId, telegramError)
+    }
+
+    return {
+      status: 'completed',
+      reportId,
+      token: await createReportToken(reportId),
+      vin: order.vin,
+    }
+  } catch (error) {
+    const message = error instanceof Error
+      ? error.message.slice(0, 300)
+      : 'Manual payment report fulfillment failed.'
+
+    console.error('Manual payment report fulfillment failed', orderId, message)
+
+    const latest = await getManualPaymentOrder(orderId)
+    if (latest?.order.claimToken === claimToken && latest.order.fulfillmentStatus !== 'COMPLETED') {
+      await updateManualPaymentOrderIfClaimed(orderId, claimToken, {
+        fulfillmentStatus: 'FAILED',
+        claimExpiresAt: null,
+        lastError: message,
+        updatedAt: new Date().toISOString(),
+      }).catch((statusError) => {
+        console.error('Manual payment fulfillment failure status update failed', orderId, statusError)
+      })
+    }
+
+    try {
+      await sendEmail({
+        to: [SUPPORT_EMAIL],
+        subject: `Manual payment report FAILED for ${order.vin}`,
+        html: `<p>Manually confirmed payment <strong>${esc(orderId)}</strong> (VIN ${esc(order.vin)}, ${esc(order.email)}) could not be fulfilled: ${esc(message)}</p>`,
+        idempotencyKey: `manual-payment-fulfillment-failed/${orderId}/${order.attemptCount + 1}`,
+      })
+    } catch (supportError) {
+      console.error('Manual payment fulfillment failure email failed', orderId, supportError)
+    }
+
+    try {
+      await telegramOrderFailed(info, message, order.paymentMethod ?? 'Manual payment')
+    } catch (telegramError) {
+      console.error('Manual payment fulfillment failure Telegram failed', orderId, telegramError)
+    }
+
+    return {
+      status: 'failed',
+      message: 'We are finishing your report manually. You will receive it by email shortly.',
+    }
   }
 }
 

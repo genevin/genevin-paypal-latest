@@ -14,6 +14,51 @@ export const previewVehicle = createServerFn({ method: 'POST' })
     }
   })
 
+/** Creates a pending manual-payment order after the customer completes the checkout form. */
+export const createManualVinCheckout = createServerFn({ method: 'POST' })
+  .validator((data: { vin: string; requestId: string; customer: { firstName: string; lastName: string; email: string; phone: string } }) => ({
+    vin: String(data?.vin ?? ''),
+    requestId: String(data?.requestId ?? ''),
+    customer: {
+      firstName: String(data?.customer?.firstName ?? '').trim(),
+      lastName: String(data?.customer?.lastName ?? '').trim(),
+      email: String(data?.customer?.email ?? '').trim(),
+      phone: String(data?.customer?.phone ?? '').trim(),
+    },
+  }))
+  .handler(async ({ data }) => {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.requestId)) {
+      return { ok: false as const, error: 'Invalid checkout request. Please try again.' }
+    }
+
+    const { parseVin, checkVehicle } = await import('./provider.server')
+    const { createManualPaymentCheckoutOrder } = await import('./orders.server')
+
+    const { firstName, lastName, email, phone } = data.customer
+
+    if (!firstName || !lastName || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !phone) {
+      return { ok: false as const, error: 'Please complete all customer details with a valid email address.' }
+    }
+
+    try {
+      const vin = parseVin(data.vin)
+      const vehicle = await checkVehicle(vin)
+
+      const order = await createManualPaymentCheckoutOrder({
+        requestId: data.requestId,
+        vin: vehicle.vin,
+        vehicle: vehicle.vehicle,
+        firstName,
+        lastName,
+        email,
+        phone,
+      })
+
+      return { ok: true as const, orderId: order.orderId }
+    } catch (e) {
+      return { ok: false as const, error: e instanceof Error ? e.message : 'Could not create the order.' }
+    }
+  })
 /** Returns the public PayPal application client ID for the browser SDK. */
 export const getPaypalPublicClientId = createServerFn({ method: 'GET' })
   .handler(async () => {

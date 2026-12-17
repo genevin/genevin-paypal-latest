@@ -1,3 +1,4 @@
+﻿
 {
   "include": ["**/*.ts", "**/*.tsx"],
   "compilerOptions": {
@@ -10,21 +11,28 @@
     },
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["vite/client"],
-
-    /* Bundler mode */
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "noEmit": true,
-
-    /* Linting */
     "skipLibCheck": true,
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
-  }
-,
-  "exclude": ["new", "node_modules", "dist", "backup-before-paypal-cleanup", "backup-before-paypal-resend-protection-20261124-143852", "backup-before-paypal-idempotency-20261124", "backup-before-encoding-and-button-fix-20261123-193759", "backup-payment-cleanup-20261123-194051"]
+  },
+  "exclude": [
+    "new",
+    "node_modules",
+    "dist",
+    "backup-before-paypal-cleanup",
+    "backup-before-paypal-resend-protection-20261124-143852",
+    "backup-before-paypal-idempotency-20261124",
+    "backup-before-encoding-and-button-fix-20261123-193759",
+    "backup-payment-cleanup-20261123-194051",
+    "backup-before-manual-payment-implementation-20261216",
+    "backup-before-manual-payment-orders-server-edit-20261216",
+    "backup-before-manual-payment-tracking-integration-20261216"
+  ]
 }

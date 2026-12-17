@@ -3,6 +3,7 @@ import {
   getManualOrder,
   getOrder,
   getPaypalOrder,
+  listRecentManualPaymentOrders,
   listAllManualOrders,
   listAllOrders,
   listAllPaypalOrders,
@@ -15,6 +16,7 @@ import {
   listRecentReportActivities,
 } from './db.server'
 import { createIndividualEvidencePdf, createTransactionRecapPdf } from './tracking-pdf.server'
+import { markManualPaymentPaid, sendManualPaymentInvoice } from './orders.server'
 
 function env() {
   return workerEnv as any
@@ -105,6 +107,42 @@ export async function handleTrackingRequest(request: Request): Promise<Response>
   try {
     const action = typeof body.action === 'string' ? body.action : ''
 
+    if (action === 'send-manual-invoice') {
+      const orderId = typeof body.orderId === 'string' ? body.orderId.trim() : ''
+      const amount = typeof body.amount === 'string' ? body.amount.trim() : ''
+      const paymentMethod = typeof body.paymentMethod === 'string' ? body.paymentMethod.trim() : ''
+      const paymentLink = typeof body.paymentLink === 'string' ? body.paymentLink.trim() : ''
+
+      if (!orderId || !amount || !paymentMethod || !paymentLink) {
+        return json({ ok: false, message: 'Order ID, amount, payment method, and payment link are required.' }, 400)
+      }
+
+      try {
+        const result = await sendManualPaymentInvoice({ orderId, amount, paymentMethod, paymentLink })
+        return json({ ok: true, emailId: result.emailId })
+      } catch (error) {
+        return json({
+          ok: false,
+          message: error instanceof Error ? error.message : 'The invoice could not be sent.',
+        }, 400)
+      }
+    }
+
+    if (action === 'mark-manual-payment-paid') {
+      const orderId = typeof body.orderId === 'string' ? body.orderId.trim() : ''
+      if (!orderId) return json({ ok: false, message: 'A valid order ID is required.' }, 400)
+
+      try {
+        const state = await markManualPaymentPaid(orderId, new URL(request.url).origin)
+        return json({ ok: true, state })
+      } catch (error) {
+        return json({
+          ok: false,
+          message: error instanceof Error ? error.message : 'The payment could not be confirmed.',
+        }, 400)
+      }
+    }
+
     if (action === 'individual-whop-pdf') {
       const paymentId = typeof body.paymentId === 'string' ? body.paymentId.trim() : ''
       if (!paymentId || paymentId.length > 256) return json({ ok: false, message: 'A valid payment ID is required.' }, 400)
@@ -173,10 +211,11 @@ export async function handleTrackingRequest(request: Request): Promise<Response>
 
     if (action) return json({ ok: false, message: 'Unsupported tracking export action.' }, 400)
 
-    const [orders, paypalOrders, manualOrders, activities, paypalActivities] = await Promise.all([
+    const [orders, paypalOrders, manualOrders, manualPaymentOrders, activities, paypalActivities] = await Promise.all([
       listRecentOrders(50),
       listRecentPaypalOrders(50),
       listRecentManualOrders(50),
+      listRecentManualPaymentOrders(50),
       listRecentReportActivities(250),
       listRecentPaypalReportActivities(250),
     ])
@@ -186,6 +225,7 @@ export async function handleTrackingRequest(request: Request): Promise<Response>
       orders,
       paypalOrders,
       manualOrders,
+      manualPaymentOrders,
       activities: [...activities, ...paypalActivities],
       generatedAt: new Date().toISOString(),
     })

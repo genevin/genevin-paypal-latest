@@ -1,7 +1,7 @@
 
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import type { Order, ManualOrder, ReportActivity } from '../lib/db.server'
+import type { Order, ManualOrder, ManualPaymentOrder, ReportActivity } from '../lib/db.server'
 
 export const Route = createFileRoute('/admin/tracking')({
   component: TrackingPage,
@@ -13,6 +13,7 @@ type TrackingResult = {
   orders?: Order[]
   paypalOrders?: Order[]
   manualOrders?: ManualOrder[]
+  manualPaymentOrders?: ManualPaymentOrder[]
   activities?: ReportActivity[]
   generatedAt?: string
 }
@@ -38,9 +39,10 @@ function isWithinDateRange(value: string | null | undefined, from: string, to: s
 
 function Status({ value }: { value?: string | null }) {
   const status = value || 'unknown'
-  const color = status === 'completed' || status === 'delivered' || status === 'sent'
+  const normalizedStatus = status.toLowerCase()
+  const color = normalizedStatus === 'completed' || normalizedStatus === 'delivered' || normalizedStatus === 'sent' || normalizedStatus === 'paid'
     ? 'bg-green-100 text-green-800'
-    : status === 'failed' || status === 'bounced' || status === 'suppressed' || status === 'not_delivered'
+    : normalizedStatus === 'failed' || normalizedStatus === 'bounced' || normalizedStatus === 'suppressed' || normalizedStatus === 'not_delivered'
       ? 'bg-red-100 text-red-800'
       : 'bg-slate-100 text-slate-700'
 
@@ -65,6 +67,8 @@ export function TrackingPage() {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [pdfBusy, setPdfBusy] = useState(false)
+  const [manualPaymentBusyId, setManualPaymentBusyId] = useState('')
+  const [manualPaymentForm, setManualPaymentForm] = useState<Record<string, { amount: string; paymentMethod: string; paymentLink: string }>>({})
   const [showOrderFilters, setShowOrderFilters] = useState(false)
   const [showPaypalFilters, setShowPaypalFilters] = useState(false)
   const [showManualFilters, setShowManualFilters] = useState(false)
@@ -130,6 +134,84 @@ export function TrackingPage() {
       setData(null)
     } finally {
       setBusy(false)
+    }
+  }
+
+  function updateManualPaymentForm(
+    orderId: string,
+    field: 'amount' | 'paymentMethod' | 'paymentLink',
+    value: string,
+  ) {
+    setManualPaymentForm((current) => ({
+      ...current,
+      [orderId]: {
+        amount: current[orderId]?.amount ?? '',
+        paymentMethod: current[orderId]?.paymentMethod ?? '',
+        paymentLink: current[orderId]?.paymentLink ?? '',
+        [field]: value,
+      },
+    }))
+  }
+
+  async function runManualPaymentAction(
+    action: 'send-manual-invoice' | 'mark-manual-payment-paid',
+    orderId: string,
+  ) {
+    const form = manualPaymentForm[orderId]
+    if (action === 'send-manual-invoice') {
+      if (!form?.amount.trim() || !form.paymentMethod.trim() || !form.paymentLink.trim()) {
+        setMessage('Enter the amount, payment method, and payment link before sending the invoice.')
+        setMessageIsError(true)
+        return
+      }
+      if (!/^https:\/\//i.test(form.paymentLink.trim())) {
+        setMessage('The payment link must start with https://.')
+        setMessageIsError(true)
+        return
+      }
+    }
+
+    if (action === 'mark-manual-payment-paid' &&
+      !window.confirm('Confirm that payment has been received and verified? This will start report fulfillment.')) {
+      return
+    }
+
+    setManualPaymentBusyId(orderId)
+    setMessage('')
+    setMessageIsError(false)
+
+    try {
+      const response = await fetch('/api/admin/tracking', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          adminSecret,
+          action,
+          orderId,
+          ...(action === 'send-manual-invoice' ? {
+            amount: form.amount.trim(),
+            paymentMethod: form.paymentMethod.trim(),
+            paymentLink: form.paymentLink.trim(),
+          } : {}),
+        }),
+      })
+      const result = await response.json() as { ok?: boolean; message?: string }
+      if (!response.ok || !result.ok) {
+        throw new Error(result.message ?? 'The manual payment action could not be completed.')
+      }
+
+      await loadTracking()
+      setMessage(result.message ?? (
+        action === 'send-manual-invoice'
+          ? 'Invoice email sent successfully.'
+          : 'Payment marked as paid. Report fulfillment has started.'
+      ))
+      setMessageIsError(false)
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'The manual payment action could not be completed.')
+      setMessageIsError(true)
+    } finally {
+      setManualPaymentBusyId('')
     }
   }
 
@@ -199,6 +281,7 @@ export function TrackingPage() {
   const orders = data?.orders ?? []
   const paypalOrders = data?.paypalOrders ?? []
   const manualOrders = data?.manualOrders ?? []
+  const manualPaymentOrders = data?.manualPaymentOrders ?? []
   const activities = data?.activities ?? []
 
   const orderEmailStatuses = uniqueValues(orders.map((order) => order.emailStatus))
@@ -686,6 +769,153 @@ export function TrackingPage() {
                   )}
                 </tbody>
               </table>
+            </div>
+          </section>
+
+          <section className="mt-10">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-xl font-bold">Manual Payment Orders</h2>
+              <span className="text-sm text-slate-500">{manualPaymentOrders.length} orders</span>
+            </div>
+            <p className="mt-1 text-sm text-slate-600">
+              New checkout requests awaiting manual invoice and payment verification. Mark an order as paid only after confirming the payment in your payment provider.
+            </p>
+
+            <div className="mt-3 space-y-4">
+              {manualPaymentOrders.map((order) => {
+                const form = manualPaymentForm[order.orderId] ?? {
+                  amount: order.amount ?? '',
+                  paymentMethod: order.paymentMethod ?? '',
+                  paymentLink: order.paymentLink ?? '',
+                }
+                const isBusy = manualPaymentBusyId === order.orderId
+                const canMarkPaid = order.invoiceStatus === 'SENT' && order.paymentStatus === 'PAYMENT_PENDING'
+
+                return (
+                  <article key={order.orderId} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="font-semibold">{order.firstName} {order.lastName}</p>
+                        <p className="mt-1 text-sm text-slate-600">{order.email} · {order.phone || 'No phone'}</p>
+                        <p className="mt-2 font-mono text-sm font-semibold">{order.vin}</p>
+                        {order.vehicle && <p className="text-sm text-slate-600">{order.vehicle}</p>}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Status value={order.paymentStatus} />
+                        <Status value={order.invoiceStatus} />
+                        <Status value={order.fulfillmentStatus} />
+                      </div>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                      <div>
+                        <p className="text-xs text-slate-500">Order ID</p>
+                        <p className="break-all font-mono text-xs">{order.orderId}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-500">Amount</p>
+                        <p className="font-semibold">{order.amount ? `${order.currency || 'USD'} ${order.amount}` : 'Not set'}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-500">Payment Method</p>
+                        <p>{order.paymentMethod || 'Not set'}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-500">Created</p>
+                        <p>{formatDate(order.createdAt)}</p>
+                      </div>
+                    </div>
+
+                    {order.paymentLink && (
+                      <p className="mt-3 break-all text-sm">
+                        Payment link: <a href={order.paymentLink} target="_blank" rel="noreferrer" className="text-blue-700 underline">Open payment link</a>
+                      </p>
+                    )}
+                    {order.lastError && (
+                      <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Last error: {order.lastError}</p>
+                    )}
+
+                    {order.paymentStatus === 'PAYMENT_PENDING' && (
+                      <div className="mt-5 border-t border-slate-100 pt-4">
+                        <h3 className="text-sm font-semibold">Manual Invoice</h3>
+                        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                          <div>
+                            <label htmlFor={`manual-amount-${order.orderId}`} className={filterLabelClassName}>Amount (USD)</label>
+                            <input
+                              id={`manual-amount-${order.orderId}`}
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              value={form.amount}
+                              onChange={(event) => updateManualPaymentForm(order.orderId, 'amount', event.target.value)}
+                              className={inputClassName}
+                              placeholder="42.99"
+                              disabled={order.invoiceStatus === 'SENT' || isBusy}
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor={`manual-method-${order.orderId}`} className={filterLabelClassName}>Payment Method</label>
+                            <input
+                              id={`manual-method-${order.orderId}`}
+                              type="text"
+                              value={form.paymentMethod}
+                              onChange={(event) => updateManualPaymentForm(order.orderId, 'paymentMethod', event.target.value)}
+                              className={inputClassName}
+                              placeholder="PayPal, Stripe, bank transfer..."
+                              disabled={order.invoiceStatus === 'SENT' || isBusy}
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor={`manual-link-${order.orderId}`} className={filterLabelClassName}>Payment Link (HTTPS)</label>
+                            <input
+                              id={`manual-link-${order.orderId}`}
+                              type="url"
+                              value={form.paymentLink}
+                              onChange={(event) => updateManualPaymentForm(order.orderId, 'paymentLink', event.target.value)}
+                              className={inputClassName}
+                              placeholder="https://..."
+                              disabled={order.invoiceStatus === 'SENT' || isBusy}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          {order.invoiceStatus !== 'SENT' && (
+                            <button
+                              type="button"
+                              disabled={Boolean(manualPaymentBusyId) || busy || !adminSecret.trim()}
+                              onClick={() => void runManualPaymentAction('send-manual-invoice', order.orderId)}
+                              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {isBusy ? 'Processing...' : 'Send Invoice Email'}
+                            </button>
+                          )}
+                          {canMarkPaid && (
+                            <button
+                              type="button"
+                              disabled={Boolean(manualPaymentBusyId) || busy || !adminSecret.trim()}
+                              onClick={() => void runManualPaymentAction('mark-manual-payment-paid', order.orderId)}
+                              className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {isBusy ? 'Processing...' : 'Mark as Paid'}
+                            </button>
+                          )}
+                        </div>
+                        {order.invoiceStatus === 'SENT' && order.paymentStatus === 'PAYMENT_PENDING' && (
+                          <p className="mt-2 text-xs text-amber-700">
+                            Invoice sent. Verify the payment with the provider before selecting Mark as Paid.
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                )
+              })}
+              {manualPaymentOrders.length === 0 && (
+                <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+                  No manual payment orders found.
+                </div>
+              )}
             </div>
           </section>
 

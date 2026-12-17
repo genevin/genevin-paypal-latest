@@ -5,6 +5,7 @@ import { env as workerEnv } from 'cloudflare:workers'
 // Orders live in their own collection so the legacy site's fulfillment worker never sees them.
 
 const PAYPAL_COLLECTION = 'paypal_orders'
+const MANUAL_PAYMENT_COLLECTION = 'manual_payment_orders'
 const COLLECTION = 'whop_orders'
 
 function env() {
@@ -847,6 +848,205 @@ export type ManualOrder = {
 }
 
 const MANUAL_COLLECTION = 'whop_manual_orders'
+// ---------- manual payment orders (separate from PayPal, Whop, and manual reports) ----------
+
+export type ManualPaymentOrder = {
+  orderId: string
+  requestId: string
+  vin: string
+  vehicle: string | null
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+  amount: string | null
+  currency: string
+  paymentMethod: string | null
+  paymentLink: string | null
+  invoiceStatus: 'DRAFT' | 'SENT'
+  paymentStatus: 'PAYMENT_PENDING' | 'PAID'
+  fulfillmentStatus: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED'
+  reportId: string | null
+  lastError: string | null
+  emailStatus: string | null
+  resendEmailId: string | null
+  emailSentAt: string | null
+  emailDeliveredAt: string | null
+  invoiceSentAt: string | null
+  paidAt: string | null
+  completedAt: string | null
+  attemptCount: number
+  claimToken: string | null
+  claimExpiresAt: string | null
+  emailClaimToken: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+function decodeManualPaymentOrder(doc: any): ManualPaymentOrder {
+  const f = doc.fields ?? {}
+  const str = (key: string) => (f[key]?.stringValue as string | undefined) ?? null
+
+  return {
+    orderId: String(doc.name).split('/').pop() ?? '',
+    requestId: str('requestId') ?? '',
+    vin: str('vin') ?? '',
+    vehicle: str('vehicle'),
+    firstName: str('firstName') ?? '',
+    lastName: str('lastName') ?? '',
+    email: str('email') ?? '',
+    phone: str('phone') ?? '',
+    amount: str('amount'),
+    currency: str('currency') ?? 'USD',
+    paymentMethod: str('paymentMethod'),
+    paymentLink: str('paymentLink'),
+    invoiceStatus: (str('invoiceStatus') as ManualPaymentOrder['invoiceStatus']) ?? 'DRAFT',
+    paymentStatus: (str('paymentStatus') as ManualPaymentOrder['paymentStatus']) ?? 'PAYMENT_PENDING',
+    fulfillmentStatus: (str('fulfillmentStatus') as ManualPaymentOrder['fulfillmentStatus']) ?? 'PENDING',
+    reportId: str('reportId'),
+    lastError: str('lastError'),
+    emailStatus: str('emailStatus'),
+    resendEmailId: str('resendEmailId'),
+    emailSentAt: str('emailSentAt'),
+    emailDeliveredAt: str('emailDeliveredAt'),
+    invoiceSentAt: str('invoiceSentAt'),
+    paidAt: str('paidAt'),
+    completedAt: str('completedAt'),
+    attemptCount: Number(f.attemptCount?.integerValue ?? 0),
+    claimToken: str('claimToken'),
+    claimExpiresAt: str('claimExpiresAt'),
+    emailClaimToken: str('emailClaimToken'),
+    createdAt: str('createdAt') ?? '',
+    updatedAt: str('updatedAt') ?? '',
+  }
+}
+
+export async function getManualPaymentOrder(
+  orderId: string,
+): Promise<{ order: ManualPaymentOrder; updateTime: string } | null> {
+  const res = await api(`${docsBase()}/${MANUAL_PAYMENT_COLLECTION}/${encodeURIComponent(orderId)}`)
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`Manual payment order lookup failed (${res.status})`)
+
+  const doc: any = await res.json()
+  return { order: decodeManualPaymentOrder(doc), updateTime: doc.updateTime }
+}
+
+/** Finds an existing order for an idempotent checkout request. */
+export async function findManualPaymentOrderByRequestId(
+  requestId: string,
+): Promise<ManualPaymentOrder | null> {
+  const result = await getManualPaymentOrder(requestId)
+  return result?.order ?? null
+}
+
+/** Atomic create. The order ID is unique and is not based on the VIN. */
+export async function createManualPaymentOrder(order: ManualPaymentOrder): Promise<boolean> {
+  if (!order.requestId || order.orderId !== order.requestId) {
+    throw new Error('Manual payment order ID must match its checkout request ID.')
+  }
+
+  const { orderId, ...fields } = order
+  const res = await api(
+    `${docsBase()}/${MANUAL_PAYMENT_COLLECTION}?documentId=${encodeURIComponent(order.requestId)}`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ fields: encode(fields as Record<string, unknown>) }),
+    },
+  )
+
+  if (res.status === 409) return false
+  if (!res.ok) throw new Error(`Manual payment order creation failed (${res.status})`)
+  return true
+}
+
+/** Partial update with an optional Firestore updateTime precondition. */
+export async function updateManualPaymentOrder(
+  orderId: string,
+  fields: Partial<Omit<ManualPaymentOrder, 'orderId'>>,
+  ifUpdateTime?: string,
+): Promise<boolean> {
+  const keys = Object.keys(fields)
+  if (!keys.length) return true
+
+  const mask = keys.map((key) => `updateMask.fieldPaths=${encodeURIComponent(key)}`)
+  const precondition = ifUpdateTime
+    ? [`currentDocument.updateTime=${encodeURIComponent(ifUpdateTime)}`]
+    : ['currentDocument.exists=true']
+
+  const res = await api(
+    `${docsBase()}/${MANUAL_PAYMENT_COLLECTION}/${encodeURIComponent(orderId)}?${[...mask, ...precondition].join('&')}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ fields: encode(fields as Record<string, unknown>) }),
+    },
+  )
+
+  if (res.status === 404 || res.status === 409 || res.status === 412) return false
+  if (!res.ok) throw new Error(`Manual payment order update failed (${res.status})`)
+  return true
+}
+
+export const MANUAL_PAYMENT_ORDER_CLAIM_LEASE_MS = 3 * 60_000
+
+/** Claims a paid order for report fulfillment using Firestore updateTime. */
+export async function claimManualPaymentOrder(
+  orderId: string,
+  claimToken: string,
+  staleAfterMs = MANUAL_PAYMENT_ORDER_CLAIM_LEASE_MS,
+): Promise<boolean> {
+  if (!claimToken.trim()) throw new Error('A claim token is required.')
+
+  const current = await getManualPaymentOrder(orderId)
+  if (!current) return false
+
+  const { order, updateTime } = current
+
+  if (order.paymentStatus !== 'PAID') return false
+  if (order.fulfillmentStatus === 'COMPLETED' && order.reportId) return false
+
+  const claimExpiry = Date.parse(order.claimExpiresAt ?? '')
+  const fallbackExpiry = Date.now() - Date.parse(order.updatedAt || order.createdAt) > staleAfterMs
+  const stale =
+    order.fulfillmentStatus === 'PROCESSING' &&
+    Boolean(order.claimToken) &&
+    (Number.isFinite(claimExpiry) ? Date.now() >= claimExpiry : fallbackExpiry)
+
+  const claimable =
+    order.fulfillmentStatus === 'FAILED' ||
+    (order.fulfillmentStatus === 'PENDING' && !order.claimToken) ||
+    (order.fulfillmentStatus === 'PROCESSING' && (!order.claimToken || stale))
+
+  if (!claimable) return false
+
+  const now = new Date().toISOString()
+  return updateManualPaymentOrder(
+    orderId,
+    {
+      fulfillmentStatus: 'PROCESSING',
+      claimToken,
+      claimExpiresAt: new Date(Date.now() + MANUAL_PAYMENT_ORDER_CLAIM_LEASE_MS).toISOString(),
+      attemptCount: order.attemptCount + 1,
+      updatedAt: now,
+      lastError: null,
+    },
+    updateTime,
+  )
+}
+
+/** Updates a manual payment order only while the caller still owns its claim. */
+export async function updateManualPaymentOrderIfClaimed(
+  orderId: string,
+  claimToken: string,
+  fields: Partial<Omit<ManualPaymentOrder, 'orderId' | 'claimToken'>>,
+): Promise<boolean> {
+  if (!claimToken.trim()) throw new Error('A claim token is required.')
+
+  const current = await getManualPaymentOrder(orderId)
+  if (!current || current.order.claimToken !== claimToken) return false
+
+  return updateManualPaymentOrder(orderId, fields, current.updateTime)
+}
 
 function decodeManualOrder(doc: any): ManualOrder {
   const f = doc.fields ?? {}
@@ -1048,6 +1248,24 @@ export async function listRecentReportActivities(limit = 250): Promise<ReportAct
   return rows.filter((row) => row.document).map((row) => decodeReportActivity(row.document))
 }
 
+/** Read recent manual payment orders for the internal tracking page. */
+export async function listRecentManualPaymentOrders(limit = 50): Promise<ManualPaymentOrder[]> {
+  const safeLimit = Math.min(50, Math.max(1, Math.trunc(limit) || 50))
+  const res = await api(`${docsBase()}:runQuery`, {
+    method: 'POST',
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: MANUAL_PAYMENT_COLLECTION }],
+        orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }],
+        limit: safeLimit,
+      },
+    }),
+  })
+
+  if (!res.ok) throw new Error(`Recent manual payment orders query failed (${res.status})`)
+  const rows: any[] = await res.json()
+  return rows.filter((row) => row.document).map((row) => decodeManualPaymentOrder(row.document))
+}
 /** Read a bounded list of the newest manual reports for the internal tracking page. */
 export async function listRecentManualOrders(limit = 50): Promise<ManualOrder[]> {
   const safeLimit = Math.min(50, Math.max(1, Math.trunc(limit) || 50))
@@ -1106,6 +1324,12 @@ export async function listAllPaypalOrders(): Promise<Order[]> {
 export async function listAllPaypalReportActivities(): Promise<ReportActivity[]> {
   const rows = await listAllDocuments(PAYPAL_ACTIVITY_COLLECTION)
   return rows.map(decodeReportActivity).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+}
+export async function listAllManualPaymentOrders(): Promise<ManualPaymentOrder[]> {
+  const rows = await listAllDocuments(MANUAL_PAYMENT_COLLECTION)
+  return rows
+    .map(decodeManualPaymentOrder)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 export async function listAllManualOrders(): Promise<ManualOrder[]> {
   const rows = await listAllDocuments(MANUAL_COLLECTION)
