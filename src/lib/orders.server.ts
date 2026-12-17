@@ -746,12 +746,6 @@ export async function sendManualPaymentInvoice(input: {
             <td align="center">
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid #e4eaf1;border-radius:12px;overflow:hidden">
                 <tr>
-                  <td style="padding:22px 30px;border-bottom:0">
-                    <div style="font-family:Arial,Helvetica,sans-serif;font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-0.6px;color:#287bb8">GeneVin</div>
-                    <div style="margin-top:4px;font-size:11px;line-height:1.4;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:#8293a3">Vehicle History Reports</div>
-                  </td>
-                </tr>
-                <tr>
                   <td style="padding:28px 30px 10px">
                     <div style="font-size:25px;line-height:1.25;font-weight:700;color:#287bb8">Your Invoice Is Ready</div>
                     <p style="margin:12px 0 20px;font-size:14px;line-height:1.65;color:#5c6875">Hello ${esc(order.firstName)}, your GeneVin vehicle history report order is ready. Please review the invoice details below and use the button to view your payment instructions.</p>
@@ -771,22 +765,6 @@ export async function sendManualPaymentInvoice(input: {
                               <td align="right" style="padding:8px 18px;color:#263445;font-weight:700;word-break:break-word">${esc(order.orderId)}</td>
                             </tr>
                             <tr>
-                              <td style="padding:8px 18px;color:#667587">Invoice Date</td>
-                              <td align="right" style="padding:8px 18px;color:#263445;font-weight:700">${esc(new Date(order.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }))}</td>
-                            </tr>
-                            <tr>
-                              <td style="padding:8px 18px;color:#667587">Customer</td>
-                              <td align="right" style="padding:8px 18px;color:#263445;font-weight:700">${esc(`${order.firstName} ${order.lastName}`)}</td>
-                            </tr>
-                            <tr>
-                              <td style="padding:8px 18px;color:#667587">Email</td>
-                              <td align="right" style="padding:8px 18px;color:#263445;font-weight:700;word-break:break-word">${esc(order.email)}</td>
-                            </tr>
-                            <tr>
-                              <td style="padding:8px 18px;color:#667587">Phone</td>
-                              <td align="right" style="padding:8px 18px;color:#263445;font-weight:700">${esc(order.phone)}</td>
-                            </tr>
-                            <tr>
                               <td style="padding:8px 18px;color:#667587">VIN</td>
                               <td align="right" style="padding:8px 18px;color:#263445;font-weight:700">${esc(order.vin)}</td>
                             </tr>
@@ -798,16 +776,12 @@ export async function sendManualPaymentInvoice(input: {
                               <td style="padding:8px 18px;color:#667587">Product</td>
                               <td align="right" style="padding:8px 18px;color:#263445;font-weight:700">Vehicle History Report</td>
                             </tr>
-                            <tr>
-                              <td style="padding:8px 18px;color:#667587">Payment Method</td>
-                              <td align="right" style="padding:8px 18px;color:#263445;font-weight:700">${esc(paymentMethod)}</td>
-                            </tr>
                           </table>
                           <div style="height:1px;margin:12px 0;background-color:#d9e5ef;font-size:1px;line-height:1px">&nbsp;</div>
                           <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%">
                             <tr>
                               <td style="font-size:14px;font-weight:700;color:#526273">Amount Due</td>
-                              <td align="right" style="font-size:18px;line-height:1.2;font-weight:700;color:#2878b8">USD $${esc(amount)}</td>
+                              <td align="right" style="font-size:18px;line-height:1.2;font-weight:700;color:#2878b8">$${esc(amount)}</td>
                             </tr>
                           </table>
                         </td>
