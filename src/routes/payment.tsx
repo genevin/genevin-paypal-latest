@@ -111,10 +111,10 @@ function PaymentPage() {
             {busy && <p className="mt-2 text-center text-sm text-slate-500">Submitting your order securely...</p>}
             {submitted && <p role="status" className="mt-2 text-center text-sm text-green-700">Your order has been received. GeneVin will send your payment invoice to your email address.</p>}
           </div>
-          <p className="text-xs text-slate-500">Your payment invoice will be sent by GeneVin. No physical shipment is required.</p>
+
         </div>
       </section>
-      <aside className="h-fit rounded-lg bg-white p-6 shadow-lg"><h2 className="border-b pb-4 text-xl font-bold text-[#102b4e]">Order Summary</h2><p className="mt-5 flex justify-between gap-3 text-sm"><span className="text-slate-500">Vehicle</span><strong className="text-right">{vehicle || 'Vehicle history report'}</strong></p><p className="mt-3 flex justify-between gap-3 text-sm"><span className="text-slate-500">VIN</span><strong className="break-all text-right">{vin}</strong></p><div className="mt-6 rounded-lg bg-[#0877ee] p-5 text-center text-white"><p className="font-semibold">Vehicle history report</p><p className="mt-2 text-4xl font-bold">${PRICE}</p></div><div className="mt-5 flex justify-between border-t pt-4 text-sm"><span>Total</span><strong className="text-[#0877ee]">${PRICE} USD</strong></div><p className="mt-6 text-center text-sm text-slate-500">🔒 Secure online payment</p></aside>
+      <aside className="h-fit rounded-lg bg-white p-6 shadow-lg"><h2 className="border-b pb-4 text-xl font-bold text-[#102b4e]">Order Summary</h2><p className="mt-5 flex justify-between gap-3 text-sm"><span className="text-slate-500">Vehicle</span><strong className="text-right">{vehicle || 'Vehicle history report'}</strong></p><p className="mt-3 flex justify-between gap-3 text-sm"><span className="text-slate-500">VIN</span><strong className="break-all text-right">{vin}</strong></p><div className="mt-6 rounded-lg bg-[#0877ee] p-5 text-center text-white"><p className="font-semibold">Vehicle history report</p><p className="mt-2 text-4xl font-bold">${PRICE}</p></div><div className="mt-5 flex justify-between border-t pt-4 text-sm"><span>Total</span><strong className="text-[#0877ee]">${PRICE}</strong></div><p className="mt-6 text-center text-sm text-slate-500">🔒 Secure online payment</p></aside>
     </div>
   </div></main>
 }
